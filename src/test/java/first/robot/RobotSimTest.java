@@ -3,7 +3,9 @@ package first.robot;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import first.robot.subsystems.elevator.ElevatorConstants;
 import first.robot.subsystems.roller.RollerConstants.Setpoints;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +37,15 @@ class RobotSimTest {
 
     Thread robotThread = new Thread(() -> new Robot().startCompetition(), "Robot");
     robotThread.setDaemon(true);
+    AtomicReference<Throwable> crash = new AtomicReference<>();
+    robotThread.setUncaughtExceptionHandler((thread, error) -> crash.set(error));
     robotThread.start();
-    SimHooks.waitForProgramStart();
+    while (!SimHooks.getProgramStarted()) {
+      if (crash.get() != null) {
+        throw new AssertionError("The robot code crashed while starting up", crash.get());
+      }
+      sleep(10);
+    }
     DriverStationSim.setDsAttached(true);
   }
 
@@ -47,6 +56,9 @@ class RobotSimTest {
     gamepad.setRightX(0.0);
     gamepad.setRightBumperButton(false);
     gamepad.setLeftBumperButton(false);
+    gamepad.setDpadUpButton(false);
+    gamepad.setDpadRightButton(false);
+    gamepad.setFaceUpButton(false);
     gamepad.notifyNewData();
     setMode(false, RobotMode.TELEOPERATED);
     runFor(1.0);
@@ -99,27 +111,58 @@ class RobotSimTest {
     assertEquals(0.0, getNumber("Roller/AppliedVolts"), 0.01);
   }
 
+  @Test
+  void elevatorArmAndSlideReachTheirGoals() {
+    setMode(true, RobotMode.TELEOPERATED);
+    gamepad.setDpadUpButton(true);
+    gamepad.setDpadRightButton(true);
+    gamepad.setFaceUpButton(true);
+    gamepad.notifyNewData();
+    runFor(3.0);
+    assertEquals(0.8, getNumber("Elevator/HeightMeters"), 0.02);
+    assertEquals(0.28, getNumber("Slide/ExtensionMeters"), 0.01);
+    assertEquals(0.0, getNumber("Arm/AngleDegrees"), 2.0);
+  }
+
   /** Does what AdvantageScope does in tuning mode: changes a number over the network. */
   @Test
   void rollerSpeedCanBeTunedLive() {
     double before = Setpoints.INTAKE_RPM.get();
+    tuneFromLaptop("Roller/IntakeRpm", 1300.0, () -> Setpoints.INTAKE_RPM.get() == 1300.0);
+
+    setMode(true, RobotMode.TELEOPERATED);
+    gamepad.setRightBumperButton(true);
+    gamepad.notifyNewData();
+    runFor(2.0);
+    assertEquals(1300.0, getNumber("Roller/VelocityRpm"), 50.0);
+    Setpoints.INTAKE_RPM.set(before);
+  }
+
+  @Test
+  void badTuningNumbersAreHarmless() {
+    double kP = ElevatorConstants.Gains.KP.get();
+    double maxVelocity = ElevatorConstants.Gains.MAX_VELOCITY.get();
+    tuneFromLaptop("Elevator/kP", -5.0, () -> ElevatorConstants.Gains.KP.get() == 0.0);
+    tuneFromLaptop(
+        "Elevator/MaxVelocityMetersPerSec",
+        0.0,
+        () -> ElevatorConstants.Gains.MAX_VELOCITY.get() == 0.0);
+    runFor(0.5); // This would crash the robot if the zero got through
+    ElevatorConstants.Gains.KP.set(kP);
+    ElevatorConstants.Gains.MAX_VELOCITY.set(maxVelocity);
+  }
+
+  private static void tuneFromLaptop(String name, double value, BooleanSupplier changed) {
     NetworkTableInstance laptop = NetworkTableInstance.create();
     laptop.startClient("laptop");
     laptop.setServer("127.0.0.1", 15810);
     try {
-      var speed = laptop.getDoubleTopic("/Tunables/Roller/IntakeRpm").getEntry(0.0);
-      waitFor(() -> speed.get() == before);
-      speed.set(1300.0);
-      waitFor(() -> Setpoints.INTAKE_RPM.get() == 1300.0);
-      assertEquals(1300.0, Setpoints.INTAKE_RPM.get());
-
-      setMode(true, RobotMode.TELEOPERATED);
-      gamepad.setRightBumperButton(true);
-      gamepad.notifyNewData();
-      runFor(2.0);
-      assertEquals(1300.0, getNumber("Roller/VelocityRpm"), 50.0);
+      var number = laptop.getDoubleTopic("/Tunables/" + name).getEntry(Double.NaN);
+      waitFor(() -> !Double.isNaN(number.get()));
+      number.set(value);
+      waitFor(changed);
+      assertTrue(changed.getAsBoolean(), name + " did not change to " + value);
     } finally {
-      Setpoints.INTAKE_RPM.set(before);
       laptop.close();
     }
   }
@@ -153,30 +196,25 @@ class RobotSimTest {
     long deadline = System.nanoTime() + 5_000_000_000L;
     while (!condition.getAsBoolean() && System.nanoTime() < deadline) {
       runFor(Constants.loopPeriodSecs);
-      try {
-        Thread.sleep(5);
-      } catch (InterruptedException e) {
-        throw new AssertionError(e);
-      }
+      sleep(5);
     }
   }
 
-  /** Gives the robot's logger, which runs in the background, time to publish its values. */
-  private static void waitForLogger() {
+  private static void sleep(long milliseconds) {
     try {
-      Thread.sleep(200);
+      Thread.sleep(milliseconds);
     } catch (InterruptedException e) {
       throw new AssertionError(e);
     }
   }
 
   private static double getNumber(String name) {
-    waitForLogger();
+    sleep(200); // The logger runs in the background, so give it time to publish
     return robotTables.getEntry("/AdvantageKit/" + name).getDouble(Double.NaN);
   }
 
   private static Pose2d getPose() {
-    waitForLogger();
+    sleep(200); // The logger runs in the background, so give it time to publish
     return robotTables
         .getStructTopic("/AdvantageKit/RealOutputs/Odometry/Robot", Pose2d.struct)
         .subscribe(Pose2d.ZERO)

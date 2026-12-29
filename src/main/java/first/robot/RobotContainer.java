@@ -9,6 +9,11 @@ package first.robot;
 
 import first.robot.autos.Autos;
 import first.robot.commands.DriveCommands;
+import first.robot.subsystems.arm.Arm;
+import first.robot.subsystems.arm.ArmConstants;
+import first.robot.subsystems.arm.ArmIOBlank;
+import first.robot.subsystems.arm.ArmIOSim;
+import first.robot.subsystems.arm.ArmIOSpark;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.DriveConstants.Corners;
 import first.robot.subsystems.drive.GyroIOBlank;
@@ -16,10 +21,20 @@ import first.robot.subsystems.drive.GyroIOSystemcore;
 import first.robot.subsystems.drive.ModuleIOBlank;
 import first.robot.subsystems.drive.ModuleIOSim;
 import first.robot.subsystems.drive.ModuleIOSpark;
+import first.robot.subsystems.elevator.Elevator;
+import first.robot.subsystems.elevator.ElevatorConstants;
+import first.robot.subsystems.elevator.ElevatorIOBlank;
+import first.robot.subsystems.elevator.ElevatorIOSim;
+import first.robot.subsystems.elevator.ElevatorIOSpark;
 import first.robot.subsystems.roller.Roller;
 import first.robot.subsystems.roller.RollerIOBlank;
 import first.robot.subsystems.roller.RollerIOSim;
 import first.robot.subsystems.roller.RollerIOSpark;
+import first.robot.subsystems.slide.Slide;
+import first.robot.subsystems.slide.SlideConstants;
+import first.robot.subsystems.slide.SlideIOBlank;
+import first.robot.subsystems.slide.SlideIOSim;
+import first.robot.subsystems.slide.SlideIOSpark;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandGamepad;
@@ -30,6 +45,9 @@ import org.wpilib.math.geometry.Rotation2d;
 public class RobotContainer {
   private final Drive drive;
   private final Roller roller;
+  private final Elevator elevator;
+  private final Arm arm;
+  private final Slide slide;
   private final Autos autos;
 
   private final CommandGamepad controller = new CommandGamepad(0);
@@ -46,6 +64,9 @@ public class RobotContainer {
                 new ModuleIOSpark(Corners.BACK_LEFT),
                 new ModuleIOSpark(Corners.BACK_RIGHT));
         roller = new Roller(new RollerIOSpark());
+        elevator = new Elevator(new ElevatorIOSpark());
+        arm = new Arm(new ArmIOSpark());
+        slide = new Slide(new SlideIOSpark());
         break;
 
       case SIM:
@@ -58,6 +79,9 @@ public class RobotContainer {
                 new ModuleIOSim(),
                 new ModuleIOSim());
         roller = new Roller(new RollerIOSim());
+        elevator = new Elevator(new ElevatorIOSim());
+        arm = new Arm(new ArmIOSim());
+        slide = new Slide(new SlideIOSim());
         break;
 
       default:
@@ -70,6 +94,9 @@ public class RobotContainer {
                 new ModuleIOBlank(),
                 new ModuleIOBlank());
         roller = new Roller(new RollerIOBlank());
+        elevator = new Elevator(new ElevatorIOBlank());
+        arm = new Arm(new ArmIOBlank());
+        slide = new Slide(new SlideIOBlank());
         break;
     }
 
@@ -121,6 +148,18 @@ public class RobotContainer {
     // Hold the bumpers to run the roller
     controller.rightBumper().whileTrue(roller.intake());
     controller.leftBumper().whileTrue(roller.eject());
+
+    // Press the D-pad to move the elevator up and down, and the slide in and out
+    controller.dpadUp().onTrue(elevator.goToHeight(ElevatorConstants.Setpoints.HIGH));
+    controller.dpadDown().onTrue(elevator.goToHeight(ElevatorConstants.Setpoints.LOW));
+    controller.dpadRight().onTrue(slide.goToExtension(SlideConstants.Setpoints.OUT));
+    controller.dpadLeft().onTrue(slide.goToExtension(SlideConstants.Setpoints.IN));
+
+    // Hold the top button (Y on Xbox) to reach out with the arm, and let go to stow it
+    controller
+        .faceUp()
+        .onTrue(arm.goToAngle(ArmConstants.Setpoints.REACH))
+        .onFalse(arm.goToAngle(ArmConstants.Setpoints.STOW));
   }
 
   /** The auto picked in the Driver Station. */

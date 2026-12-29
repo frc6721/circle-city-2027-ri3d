@@ -26,6 +26,9 @@ public final class CanIds {
 
   // TODO: Set these to match your mechanism motor controllers.
   public static final int ROLLER = 10;
+  public static final int ELEVATOR = 11;
+  public static final int ARM = 12;
+  public static final int SLIDE = 13;
 
   private CanIds() {}
 }

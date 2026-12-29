@@ -62,18 +62,19 @@ public final class RollerConstants {
     /** Volts per RPM, estimated from the motor and gear ratio. A good first guess. */
     private static final double KV_ESTIMATE = 12.0 / Physical.MAX_RPM;
 
-    //                                                          name         real         sim
+    // Where there are two numbers, the first is for the real robot and the second is for
+    // simulation.
     /** Volts needed to just barely start moving. */
-    public static final TunableDouble KS = Tuning.number("Roller/kS", 0.0, 0.0);
+    public static final TunableDouble KS = Tuning.gain("Roller/kS", 0.0);
 
     /** Volts added for each RPM of speed you ask for. */
-    public static final TunableDouble KV = Tuning.number("Roller/kV", KV_ESTIMATE, KV_ESTIMATE);
+    public static final TunableDouble KV = Tuning.gain("Roller/kV", KV_ESTIMATE);
 
     /** Volts added for each RPM of error. */
-    public static final TunableDouble KP = Tuning.number("Roller/kP", 0.002, 0.01);
+    public static final TunableDouble KP = Tuning.gain("Roller/kP", 0.002, 0.01);
 
     /** Volts removed as the error shrinks. Rollers usually don't need this. */
-    public static final TunableDouble KD = Tuning.number("Roller/kD", 0.0, 0.0);
+    public static final TunableDouble KD = Tuning.gain("Roller/kD", 0.0);
   }
 
   private RollerConstants() {}

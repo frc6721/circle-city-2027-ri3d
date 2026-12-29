@@ -1,6 +1,7 @@
 package first.robot.util;
 
 import first.robot.Constants;
+import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.tunable.TunableConfig;
 import org.wpilib.tunable.TunableDouble;
 import org.wpilib.tunable.TunableOption;
@@ -16,20 +17,44 @@ import org.wpilib.tunable.Tunables;
  * the constants file.
  */
 public final class Tuning {
-  /** Makes a number with one starting value for the real robot and another for simulation. */
-  public static TunableDouble number(String name, double real, double sim) {
-    return number(name, Constants.currentMode == Constants.Mode.SIM ? sim : real);
-  }
-
-  /** Makes a number that starts the same on the real robot and in simulation. */
+  /** Makes a number that can be anything, such as a goal position or speed. */
   public static TunableDouble number(String name, double value) {
-    TunableDouble number =
-        TunableDouble.createConfig(
-            value,
-            TunableConfig.of(
-                Constants.TUNING_ENABLED ? TunableOption.MUTABLE : TunableOption.IMMUTABLE));
+    TunableDouble number = TunableDouble.createConfig(value, config());
     Tunables.publish(name, number);
     return number;
+  }
+
+  /**
+   * Makes a gain or a limit, with one starting value for the real robot and another for simulation.
+   *
+   * <p>Negative values are changed to 0. A negative gain pushes a mechanism away from its goal, so
+   * a typing mistake could break something.
+   */
+  public static TunableDouble gain(String name, double real, double sim) {
+    double[] value = {Constants.currentMode == Constants.Mode.SIM ? sim : real};
+    TunableDouble gain =
+        TunableDouble.createConfig(
+            () -> value[0], newValue -> value[0] = Math.max(0.0, newValue), config());
+    Tunables.publish(name, gain);
+    return gain;
+  }
+
+  /** Makes a gain that starts the same on the real robot and in simulation. */
+  public static TunableDouble gain(String name, double value) {
+    return gain(name, value, value);
+  }
+
+  /** Turns two gains into speed limits for a profiled controller. */
+  public static TrapezoidProfile.Constraints speedLimits(
+      TunableDouble maxVelocity, TunableDouble maxAcceleration) {
+    // WPILib crashes the robot code if either limit is 0, so use a tiny number instead
+    return new TrapezoidProfile.Constraints(
+        Math.max(1e-6, maxVelocity.get()), Math.max(1e-6, maxAcceleration.get()));
+  }
+
+  private static TunableConfig config() {
+    return TunableConfig.of(
+        Constants.TUNING_ENABLED ? TunableOption.MUTABLE : TunableOption.IMMUTABLE);
   }
 
   private Tuning() {}

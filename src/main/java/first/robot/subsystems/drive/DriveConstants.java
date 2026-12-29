@@ -165,21 +165,21 @@ public final class DriveConstants {
     // The real and simulated P gains use different units. On the robot, PID runs inside the SPARK
     // MAX, which works in motor turns. In simulation it runs in Java, which works in radians.
 
-    //                                                            name               real  sim
-    public static final TunableDouble DRIVE_KS = Tuning.number("Drive/DriveKs", 0.0, 0.0);
-    public static final TunableDouble DRIVE_KV =
-        Tuning.number("Drive/DriveKv", KV_ESTIMATE, KV_ESTIMATE);
-    public static final TunableDouble DRIVE_KP = Tuning.number("Drive/DriveKp", 0.0, 0.05);
-    public static final TunableDouble DRIVE_KD = Tuning.number("Drive/DriveKd", 0.0, 0.0);
+    // Where there are two numbers, the first is for the real robot and the second is for
+    // simulation.
+    public static final TunableDouble DRIVE_KS = Tuning.gain("Drive/DriveKs", 0.0);
+    public static final TunableDouble DRIVE_KV = Tuning.gain("Drive/DriveKv", KV_ESTIMATE);
+    public static final TunableDouble DRIVE_KP = Tuning.gain("Drive/DriveKp", 0.0, 0.05);
+    public static final TunableDouble DRIVE_KD = Tuning.gain("Drive/DriveKd", 0.0);
 
     // TODO: Tune this on the robot. Lower it if the modules shake.
-    public static final TunableDouble TURN_KP = Tuning.number("Drive/TurnKp", 0.5, 8.0);
-    public static final TunableDouble TURN_KD = Tuning.number("Drive/TurnKd", 0.0, 0.0);
+    public static final TunableDouble TURN_KP = Tuning.gain("Drive/TurnKp", 0.5, 8.0);
+    public static final TunableDouble TURN_KD = Tuning.gain("Drive/TurnKd", 0.0);
 
     /** For turning the whole robot to an angle. */
-    public static final TunableDouble HEADING_KP = Tuning.number("Drive/HeadingKp", 5.0);
+    public static final TunableDouble HEADING_KP = Tuning.gain("Drive/HeadingKp", 5.0);
 
-    public static final TunableDouble HEADING_KD = Tuning.number("Drive/HeadingKd", 0.4);
+    public static final TunableDouble HEADING_KD = Tuning.gain("Drive/HeadingKd", 0.4);
   }
 
   private DriveConstants() {}
