@@ -100,7 +100,7 @@ public class RobotContainer {
         break;
     }
 
-    autos = new Autos(drive);
+    autos = new Autos(drive, roller);
     configureButtonBindings();
   }
 

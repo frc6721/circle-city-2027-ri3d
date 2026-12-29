@@ -86,6 +86,20 @@ class RobotSimTest {
   }
 
   @Test
+  void scoreAndReturnAutoGoesThereAndBack() {
+    selectAuto("Score And Return");
+    runFor(2.2); // It should have arrived and be running the roller
+    Pose2d scoring = getPose();
+    assertEquals(1.5, scoring.getX(), 0.1);
+    assertEquals(0.5, scoring.getY(), 0.1);
+    assertEquals(45.0, scoring.getRotation().getDegrees(), 5.0);
+    assertTrue(getNumber("Roller/VelocityRpm") < -100.0);
+
+    runFor(4.0); // Now it should be back
+    assertEquals(0.0, getPose().getTranslation().getNorm(), 0.1);
+  }
+
+  @Test
   void rollerReachesItsSpeedAndStops() {
     setMode(true, RobotMode.TELEOPERATED);
     gamepad.setRightBumperButton(true);

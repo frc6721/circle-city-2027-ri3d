@@ -19,7 +19,7 @@ import org.wpilib.tunable.TunableDouble;
  * Every number for the swerve drive, set up for Thrifty Swerve Narrow modules with NEO drive motors
  * and Pulsar 775 steering motors.
  *
- * <p>The sections match the other mechanisms, plus {@link Corners}.
+ * <p>The sections match the other mechanisms, plus {@link Corners} and {@link AutoDrive}.
  */
 public final class DriveConstants {
   /** What you built. The simulator uses these, so better numbers make a better simulation. */
@@ -180,6 +180,28 @@ public final class DriveConstants {
     public static final TunableDouble HEADING_KP = Tuning.gain("Drive/HeadingKp", 5.0);
 
     public static final TunableDouble HEADING_KD = Tuning.gain("Drive/HeadingKd", 0.4);
+  }
+
+  /** How the robot drives to a spot by itself. You can change the gains live. */
+  public static final class AutoDrive {
+    /** Meters per second for each meter away from the target. */
+    public static final TunableDouble POSITION_KP = Tuning.gain("Drive/AutoPositionKp", 3.0);
+
+    /** Radians per second for each radian away from the target direction. */
+    public static final TunableDouble ANGLE_KP = Tuning.gain("Drive/AutoAngleKp", 4.0);
+
+    public static final TunableDouble MAX_SPEED =
+        Tuning.gain("Drive/AutoMaxSpeedMetersPerSec", 1.5);
+    public static final TunableDouble MAX_TURN_SPEED =
+        Tuning.gain("Drive/AutoMaxTurnSpeedRadPerSec", 3.0);
+
+    /** How close is close enough. */
+    public static final double POSITION_TOLERANCE_METERS = 0.03;
+
+    public static final double ANGLE_TOLERANCE_DEGREES = 2.0;
+
+    /** Give up after this long, in case something is in the way. */
+    public static final double TIMEOUT_SECONDS = 5.0;
   }
 
   private DriveConstants() {}
