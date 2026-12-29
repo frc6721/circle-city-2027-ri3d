@@ -7,15 +7,33 @@
 
 package first.robot;
 
+import com.revrobotics.util.StatusLogger;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.networktables.NT4Publisher;
 import org.littletonrobotics.junction.wpilog.WPILOGReader;
 import org.littletonrobotics.junction.wpilog.WPILOGWriter;
+import org.wpilib.command2.Command;
+import org.wpilib.command2.CommandScheduler;
 
+/**
+ * The methods in this class are called automatically corresponding to each mode, as described in
+ * the LoggedRobot documentation. This class handles logging configuration and global robot
+ * lifecycle flow, keeping it isolated from robot-specific subsystems, commands, and bindings in
+ * {@link RobotContainer}. If you change the name of this class or the package after creating this
+ * project, you must also update the Main.java file in the project.
+ */
 public class Robot extends LoggedRobot {
+  private Command autonomousCommand;
+  private RobotContainer robotContainer;
+
   public Robot() {
+    super(Constants.loopPeriodSecs);
+
     // Record metadata
     Logger.recordMetadata("ProjectName", BuildConstants.MAVEN_NAME);
     Logger.recordMetadata("BuildDate", BuildConstants.BUILD_DATE);
@@ -30,6 +48,8 @@ public class Robot extends LoggedRobot {
           default -> "Unknown";
         });
 
+    Logger.recordMetadata("TuningEnabled", Boolean.toString(Constants.TUNING_ENABLED));
+
     // Set up data receivers & replay source
     switch (Constants.currentMode) {
       case REAL:
@@ -40,7 +60,9 @@ public class Robot extends LoggedRobot {
         break;
 
       case SIM:
-        // Running a physics simulator, log to NT
+        // Running a physics simulator. Log to the "logs" folder and to NetworkTables, so you can
+        // practice reading logs without a robot.
+        Logger.addDataReceiver(new WPILOGWriter());
         Logger.addDataReceiver(new NT4Publisher());
         break;
 
@@ -56,33 +78,104 @@ public class Robot extends LoggedRobot {
 
     // Start AdvantageKit logger
     Logger.start();
+
+    // Start vendor loggers
+    if (Constants.currentMode == Constants.Mode.REAL) {
+      StatusLogger.setLogDirectory("/home/systemcore/logs/");
+      StatusLogger.start();
+    }
+
+    // Match CommandScheduler loop overrun timeout to LoggedRobot default (4x loop period)
+    // https://docs.advantagekit.org/features/robot-base-classes#loop-overrun-timeouts
+    CommandScheduler.getInstance().setPeriod(Constants.loopPeriodSecs * 4.0);
+
+    // Log active commands
+    Map<String, Integer> commandCounts = new HashMap<>();
+    BiConsumer<Command, Boolean> logCommandFunction =
+        (Command command, Boolean active) -> {
+          String name = command.getName();
+          int count = commandCounts.getOrDefault(name, 0) + (active ? 1 : -1);
+          commandCounts.put(name, count);
+          Logger.recordOutput("Commands/" + name, count > 0);
+        };
+    CommandScheduler.getInstance()
+        .onCommandInitialize((Command command) -> logCommandFunction.accept(command, true));
+    CommandScheduler.getInstance()
+        .onCommandFinish((Command command) -> logCommandFunction.accept(command, false));
+    CommandScheduler.getInstance()
+        .onCommandInterrupt((Command command) -> logCommandFunction.accept(command, false));
+
+    // Instantiate our RobotContainer. This will perform all our button bindings,
+    // and publish our autonomous OpMode options to the Driver Station.
+    robotContainer = new RobotContainer();
   }
 
   /** This function is called periodically during all modes. */
   @Override
-  public void robotPeriodic() {}
+  public void robotPeriodic() {
+    // Runs the Scheduler. This is responsible for polling buttons, adding
+    // newly-scheduled commands, running already-scheduled commands, removing
+    // finished or interrupted commands, and running subsystem periodic() methods.
+    // This must be called from the robot's periodic block in order for anything in
+    // the Command-based framework to work.
+    CommandScheduler.getInstance().run();
+  }
 
-  /** This function is run once each time the robot enters autonomous mode. */
+  /** This function is called once when the robot is disabled. */
   @Override
-  public void autonomousStart() {}
+  public void disabledStart() {}
+
+  /** This function is called periodically when disabled. */
+  @Override
+  public void disabledPeriodic() {}
+
+  /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
+  @Override
+  public void autonomousStart() {
+    autonomousCommand = robotContainer.getAutonomousCommand();
+
+    // schedule the autonomous command (example)
+    if (autonomousCommand != null) {
+      CommandScheduler.getInstance().schedule(autonomousCommand);
+    }
+  }
 
   /** This function is called periodically during autonomous. */
   @Override
   public void autonomousPeriodic() {}
 
-  /** This function is called once each time the robot enters teleoperated mode. */
+  /** This function is called once when teleop is enabled. */
   @Override
-  public void teleopStart() {}
+  public void teleopStart() {
+    // This makes sure that the autonomous stops running when
+    // teleop starts running. If you want the autonomous to
+    // continue until interrupted by another command, remove
+    // this line or comment it out.
+    if (autonomousCommand != null) {
+      autonomousCommand.cancel();
+    }
+  }
 
-  /** This function is called periodically during teleoperated mode. */
+  /** This function is called periodically during operator control. */
   @Override
   public void teleopPeriodic() {}
 
-  /** This function is called once each time the robot enters utility mode. */
+  /** This function is called once when utility mode is enabled. */
   @Override
-  public void utilityStart() {}
+  public void utilityStart() {
+    // Cancels all running commands at the start of utility mode.
+    CommandScheduler.getInstance().cancelAll();
+  }
 
   /** This function is called periodically during utility mode. */
   @Override
   public void utilityPeriodic() {}
+
+  /** This function is called once when the robot is first started up. */
+  @Override
+  public void simulationStart() {}
+
+  /** This function is called periodically whilst in simulation. */
+  @Override
+  public void simulationPeriodic() {}
 }

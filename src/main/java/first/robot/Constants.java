@@ -9,14 +9,21 @@ package first.robot;
 
 import org.wpilib.framework.RobotBase;
 
-/**
- * This class defines the runtime mode used by AdvantageKit. The mode is always "real" when running
- * on a real robot. Change the value of "simMode" to switch between "sim" (physics sim) and "replay"
- * (log replay from a file).
- */
+/** Settings for the whole robot. Settings for one mechanism live in that mechanism's folder. */
 public final class Constants {
+  /** What to do when the code runs on a laptop: simulate the robot, or replay a log file. */
   public static final Mode simMode = Mode.SIM;
+
   public static final Mode currentMode = RobotBase.isReal() ? Mode.REAL : simMode;
+
+  /** How often the robot code runs. 0.02 seconds is 50 times per second. */
+  public static final double loopPeriodSecs = 0.02;
+
+  /**
+   * When true, the numbers made with {@link first.robot.util.Tuning} can be changed live from
+   * AdvantageScope. Set this to false before a competition, so nobody changes one by accident.
+   */
+  public static final boolean TUNING_ENABLED = true;
 
   public static enum Mode {
     /** Running on a real robot. */
@@ -28,4 +35,6 @@ public final class Constants {
     /** Replaying from a log file. */
     REPLAY
   }
+
+  private Constants() {}
 }
