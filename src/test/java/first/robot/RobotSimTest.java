@@ -17,6 +17,7 @@ import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.simulation.DriverStationSim;
 import org.wpilib.simulation.GamepadSim;
 import org.wpilib.simulation.SimHooks;
+import org.wpilib.tunable.TunableDouble;
 
 /**
  * Starts the whole robot in simulation, presses buttons, and checks what happens.
@@ -135,21 +136,23 @@ class RobotSimTest {
     gamepad.notifyNewData();
     runFor(2.0);
     assertEquals(1300.0, getNumber("Roller/VelocityRpm"), 50.0);
-    Setpoints.INTAKE_RPM.set(before);
+    tuneFromLaptop("Roller/IntakeRpm", before, () -> Setpoints.INTAKE_RPM.get() == before);
   }
 
   @Test
   void badTuningNumbersAreHarmless() {
-    double kP = ElevatorConstants.Gains.KP.get();
-    double maxVelocity = ElevatorConstants.Gains.MAX_VELOCITY.get();
-    tuneFromLaptop("Elevator/kP", -5.0, () -> ElevatorConstants.Gains.KP.get() == 0.0);
-    tuneFromLaptop(
-        "Elevator/MaxVelocityMetersPerSec",
-        0.0,
-        () -> ElevatorConstants.Gains.MAX_VELOCITY.get() == 0.0);
+    TunableDouble kP = ElevatorConstants.Gains.KP;
+    TunableDouble maxVelocity = ElevatorConstants.Gains.MAX_VELOCITY;
+    double goodKp = kP.get();
+    double goodVelocity = maxVelocity.get();
+
+    tuneFromLaptop("Elevator/kP", -5.0, () -> kP.get() == 0.0);
+    tuneFromLaptop("Elevator/MaxVelocityMetersPerSec", 0.0, () -> maxVelocity.get() == 0.0);
     runFor(0.5); // This would crash the robot if the zero got through
-    ElevatorConstants.Gains.KP.set(kP);
-    ElevatorConstants.Gains.MAX_VELOCITY.set(maxVelocity);
+
+    tuneFromLaptop("Elevator/kP", goodKp, () -> kP.get() == goodKp);
+    tuneFromLaptop(
+        "Elevator/MaxVelocityMetersPerSec", goodVelocity, () -> maxVelocity.get() == goodVelocity);
   }
 
   private static void tuneFromLaptop(String name, double value, BooleanSupplier changed) {

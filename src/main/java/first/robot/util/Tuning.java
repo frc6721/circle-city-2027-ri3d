@@ -1,6 +1,8 @@
 package first.robot.util;
 
 import first.robot.Constants;
+import org.littletonrobotics.junction.AutoLog;
+import org.littletonrobotics.junction.Logger;
 import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.tunable.TunableConfig;
 import org.wpilib.tunable.TunableDouble;
@@ -17,6 +19,21 @@ import org.wpilib.tunable.Tunables;
  * the constants file.
  */
 public final class Tuning {
+  @AutoLog
+  public static class TuningInputs {
+    public boolean usingSimGains = false;
+  }
+
+  private static final boolean USING_SIM_GAINS = findOutIfUsingSimGains();
+
+  /** Saves which gains we use in the log, so replaying a simulator log uses simulator gains. */
+  private static boolean findOutIfUsingSimGains() {
+    TuningInputsAutoLogged inputs = new TuningInputsAutoLogged();
+    inputs.usingSimGains = Constants.currentMode == Constants.Mode.SIM;
+    Logger.processInputs("Tuning", inputs); // During replay, this reads the answer from the log
+    return inputs.usingSimGains;
+  }
+
   /** Makes a number that can be anything, such as a goal position or speed. */
   public static TunableDouble number(String name, double value) {
     TunableDouble number = TunableDouble.createConfig(value, config());
@@ -31,7 +48,7 @@ public final class Tuning {
    * a typing mistake could break something.
    */
   public static TunableDouble gain(String name, double real, double sim) {
-    double[] value = {Constants.currentMode == Constants.Mode.SIM ? sim : real};
+    double[] value = {USING_SIM_GAINS ? sim : real};
     TunableDouble gain =
         TunableDouble.createConfig(
             () -> value[0], newValue -> value[0] = Math.max(0.0, newValue), config());
