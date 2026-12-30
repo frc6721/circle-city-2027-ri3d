@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import first.robot.Constants.RobotType;
+import first.robot.subsystems.drive.DriveConstants.Limits;
 import first.robot.subsystems.elevator.ElevatorConstants;
 import first.robot.subsystems.roller.RollerConstants.Setpoints;
 import org.junit.jupiter.api.BeforeAll;
@@ -54,7 +55,9 @@ class RobotSimTest extends SimTest {
     gamepad.notifyNewData();
     runFor(1.0);
     double distance = getPose().getTranslation().getDistance(start.getTranslation());
-    assertTrue(distance > 1.0, "Drove " + distance + " meters in one second");
+    double limit = Limits.MAX_SPEED_METERS_PER_SEC;
+    assertTrue(distance > 0.25 * limit, "Only drove " + distance + " meters in one second");
+    assertTrue(distance <= limit, "Drove too fast: " + distance + " meters in one second");
   }
 
   @Test
@@ -69,7 +72,8 @@ class RobotSimTest extends SimTest {
   @Test
   void scoreAndReturnAutoGoesThereAndBack() {
     selectAuto("Score And Return");
-    runFor(2.2); // It should have arrived and be running the roller
+    // It should have arrived and be running the roller
+    runFor(Constants.SLOW_FOR_FIRST_TESTS ? 2.8 : 2.2);
     Pose2d scoring = getPose();
     assertEquals(1.5, scoring.getX(), 0.1);
     assertEquals(0.5, scoring.getY(), 0.1);

@@ -1,5 +1,6 @@
 package first.robot.commands;
 
+import first.robot.Constants;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.feeder.Feeder;
 import first.robot.subsystems.flywheel.Flywheel;
@@ -24,8 +25,11 @@ public class BigDumperCommands {
   public static final TunableDouble AIM_TOLERANCE_DEGREES =
       Tuning.number("Shooting/AimToleranceDegrees", 5.0);
 
-  /** After this long we shoot anyway, so a small problem can't stop the whole match. */
-  private static final double GET_READY_TIMEOUT_SECONDS = 2.0;
+  /**
+   * After this long we shoot anyway, so a small problem can't stop the whole match. It is longer
+   * for first tests, because the robot needs more time to turn around slowly.
+   */
+  public static final double GET_READY_TIMEOUT_SECONDS = Constants.SLOW_FOR_FIRST_TESTS ? 4.0 : 2.0;
 
   /** Wait this long before squeezing, so the first balls can leave. */
   private static final double SQUEEZE_DELAY_SECONDS = 1.5;

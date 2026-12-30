@@ -10,6 +10,7 @@ package first.robot.subsystems.drive;
 import first.robot.Constants;
 import first.robot.Constants.Mode;
 import first.robot.subsystems.drive.DriveConstants.Corners;
+import first.robot.subsystems.drive.DriveConstants.Limits;
 import first.robot.subsystems.drive.DriveConstants.Physical;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -298,13 +299,13 @@ public class Drive extends SubsystemBase {
         visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
   }
 
-  /** Returns the maximum linear speed in meters per sec. */
+  /** Returns the fastest the driver can drive, in meters per sec. */
   public double getMaxLinearSpeedMetersPerSec() {
-    return Physical.MAX_SPEED_METERS_PER_SEC;
+    return Limits.MAX_SPEED_METERS_PER_SEC;
   }
 
-  /** Returns the maximum angular speed in radians per sec. */
+  /** Returns the fastest the driver can turn, in radians per sec. */
   public double getMaxAngularSpeedRadPerSec() {
-    return Physical.MAX_ANGULAR_SPEED_RAD_PER_SEC;
+    return Limits.MAX_TURN_RAD_PER_SEC;
   }
 }

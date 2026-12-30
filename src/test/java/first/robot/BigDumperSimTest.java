@@ -163,7 +163,7 @@ class BigDumperSimTest extends SimTest {
       startNextToHub(AllianceStationID.BLUE_1);
       gamepad.setRightBumperButton(true);
       gamepad.notifyNewData();
-      runFor(1.8);
+      runFor(BigDumperCommands.GET_READY_TIMEOUT_SECONDS - 0.2);
       assertEquals(0.0, getNumber("Feeder/AppliedVolts"), 0.01);
       runFor(0.5);
       assertTrue(getNumber("Feeder/AppliedVolts") > 1.0);

@@ -1,5 +1,6 @@
 package first.robot.subsystems.intakeslide;
 
+import first.robot.Constants;
 import first.robot.util.Tuning;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.math.util.UnitConversions;
@@ -88,13 +89,15 @@ public final class IntakeSlideConstants {
     /** Volts removed as the error shrinks. Raise it if the intake overshoots. */
     public static final TunableDouble KD = Tuning.gain("IntakeSlide/kD", 0.0);
 
-    /** Fastest it is allowed to move. This starts at half of what Team 6721 used. */
+    /** Fastest it is allowed to move. The faster number is half of what Team 6721 used. */
     public static final TunableDouble MAX_VELOCITY =
-        Tuning.gain("IntakeSlide/MaxVelocityMetersPerSec", 0.5, 0.8);
+        Tuning.gain(
+            "IntakeSlide/MaxVelocityMetersPerSec", Constants.SLOW_FOR_FIRST_TESTS ? 0.15 : 0.5);
 
     /** How quickly it is allowed to speed up and slow down. */
     public static final TunableDouble MAX_ACCELERATION =
-        Tuning.gain("IntakeSlide/MaxAccelerationMetersPerSec2", 1.0, 3.0);
+        Tuning.gain(
+            "IntakeSlide/MaxAccelerationMetersPerSec2", Constants.SLOW_FOR_FIRST_TESTS ? 0.5 : 1.0);
   }
 
   private IntakeSlideConstants() {}

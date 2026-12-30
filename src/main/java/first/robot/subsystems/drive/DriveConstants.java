@@ -8,6 +8,7 @@
 package first.robot.subsystems.drive;
 
 import first.robot.CanIds;
+import first.robot.Constants;
 import first.robot.util.Tuning;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Translation2d;
@@ -170,6 +171,22 @@ public final class DriveConstants {
     public static final TunableDouble HEADING_KD = Tuning.gain("Drive/HeadingKd", 0.5);
   }
 
+  /** How fast the robot may go. Where there are two numbers, the first is for first tests. */
+  public static final class Limits {
+    /** Fastest the driver can drive. */
+    public static final double MAX_SPEED_METERS_PER_SEC =
+        Constants.SLOW_FOR_FIRST_TESTS ? 1.0 : Physical.MAX_SPEED_METERS_PER_SEC;
+
+    /** Fastest the driver can turn the robot. */
+    public static final double MAX_TURN_RAD_PER_SEC =
+        Constants.SLOW_FOR_FIRST_TESTS ? 1.5 : Physical.MAX_ANGULAR_SPEED_RAD_PER_SEC;
+
+    /** Fastest the robot turns by itself to aim, and how quickly it speeds up. */
+    public static final double AIM_TURN_RAD_PER_SEC = Constants.SLOW_FOR_FIRST_TESTS ? 1.5 : 8.0;
+
+    public static final double AIM_TURN_RAD_PER_SEC2 = Constants.SLOW_FOR_FIRST_TESTS ? 5.0 : 20.0;
+  }
+
   /** How the robot drives to a spot by itself. You can change the gains live. */
   public static final class AutoDrive {
     /** Meters per second for each meter away from the target. */
@@ -179,9 +196,9 @@ public final class DriveConstants {
     public static final TunableDouble ANGLE_KP = Tuning.gain("Drive/AutoAngleKp", 4.0);
 
     public static final TunableDouble MAX_SPEED =
-        Tuning.gain("Drive/AutoMaxSpeedMetersPerSec", 1.5);
+        Tuning.gain("Drive/AutoMaxSpeedMetersPerSec", Constants.SLOW_FOR_FIRST_TESTS ? 1.0 : 1.5);
     public static final TunableDouble MAX_TURN_SPEED =
-        Tuning.gain("Drive/AutoMaxTurnSpeedRadPerSec", 3.0);
+        Tuning.gain("Drive/AutoMaxTurnSpeedRadPerSec", Constants.SLOW_FOR_FIRST_TESTS ? 1.5 : 3.0);
 
     /** How close is close enough. */
     public static final double POSITION_TOLERANCE_METERS = 0.03;

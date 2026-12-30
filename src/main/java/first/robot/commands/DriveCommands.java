@@ -9,6 +9,7 @@ package first.robot.commands;
 
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.DriveConstants.Gains;
+import first.robot.subsystems.drive.DriveConstants.Limits;
 import first.robot.subsystems.drive.DriveConstants.Physical;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -35,8 +36,6 @@ import org.wpilib.system.Timer;
 
 public class DriveCommands {
   private static final double DEADBAND = 0.1;
-  private static final double ANGLE_MAX_VELOCITY = 8.0;
-  private static final double ANGLE_MAX_ACCELERATION = 20.0;
   private static final double FF_START_DELAY = 2.0; // Secs
   private static final double FF_RAMP_RATE = 0.1; // Volts/Sec
   private static final double WHEEL_RADIUS_MAX_VELOCITY = 0.25; // Rad/Sec
@@ -128,7 +127,8 @@ public class DriveCommands {
             Gains.HEADING_KP.get(),
             0.0,
             Gains.HEADING_KD.get(),
-            new TrapezoidProfile.Constraints(ANGLE_MAX_VELOCITY, ANGLE_MAX_ACCELERATION));
+            new TrapezoidProfile.Constraints(
+                Limits.AIM_TURN_RAD_PER_SEC, Limits.AIM_TURN_RAD_PER_SEC2));
     angleController.enableContinuousInput(-Math.PI, Math.PI);
 
     // Construct command
