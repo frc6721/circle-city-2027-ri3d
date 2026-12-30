@@ -31,6 +31,7 @@ import first.robot.subsystems.intakeslide.IntakeSlideConstants;
 import first.robot.subsystems.intakeslide.IntakeSlideIOBlank;
 import first.robot.subsystems.intakeslide.IntakeSlideIOSim;
 import first.robot.subsystems.intakeslide.IntakeSlideIOSpark;
+import first.robot.util.BigDumperView;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.CommandGamepad;
 
@@ -104,6 +105,7 @@ public class BigDumperContainer {
 
     commands = new BigDumperCommands(drive, intakeSlide, intakeRoller, hopper, feeder, flywheel);
     autos = new BigDumperAutos(drive, commands);
+    new BigDumperView(drive, intakeSlide, flywheel);
     configureButtonBindings();
   }
 
