@@ -26,12 +26,12 @@ class CanIdsTest {
 
   @Test
   void starterIdsAreAllDifferent() throws IllegalAccessException {
-    assertAllDifferent(ONLY_ON_BIG_DUMPER, 12);
+    assertAllDifferent(ONLY_ON_BIG_DUMPER, 13);
   }
 
   @Test
   void bigDumperIdsAreAllDifferent() throws IllegalAccessException {
-    assertAllDifferent(ONLY_ON_STARTER, 16);
+    assertAllDifferent(ONLY_ON_STARTER, 17);
   }
 
   /** Reads the list itself, so a device added to CanIds later is checked too. */

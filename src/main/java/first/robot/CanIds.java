@@ -27,6 +27,9 @@ public final class CanIds {
   public static final int BACK_RIGHT_DRIVE = 4;
   public static final int BACK_RIGHT_TURN = 3;
 
+  /** The gyro, which tells us which way the robot is facing. */
+  public static final int PIGEON = 37;
+
   // Only the starter robot uses these.
   // TODO: Set these to match your mechanism motor controllers.
   public static final int ROLLER = 10;

@@ -6,7 +6,7 @@ import first.robot.commands.DriveCommands;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.DriveConstants.Corners;
 import first.robot.subsystems.drive.GyroIOBlank;
-import first.robot.subsystems.drive.GyroIOSystemcore;
+import first.robot.subsystems.drive.GyroIOPigeon2;
 import first.robot.subsystems.drive.ModuleIOBlank;
 import first.robot.subsystems.drive.ModuleIOSim;
 import first.robot.subsystems.drive.ModuleIOSpark;
@@ -58,7 +58,7 @@ public class BigDumperContainer {
         // Real robot: talk to the motors and sensors
         drive =
             new Drive(
-                new GyroIOSystemcore(),
+                new GyroIOPigeon2(),
                 new ModuleIOSpark(Corners.FRONT_LEFT),
                 new ModuleIOSpark(Corners.FRONT_RIGHT),
                 new ModuleIOSpark(Corners.BACK_LEFT),
