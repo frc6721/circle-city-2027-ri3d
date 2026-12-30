@@ -4,7 +4,7 @@ This is starter code for a 2027 FRC robot, made by the Circle City Robot in 3 Da
 
 It is made for new programmers and for teams with few mentors. You can do steps 1 to 4 on a laptop, without a robot.
 
-> **⚠️ This is beta code.** It uses the 2027 beta software. It works in simulation, but **nobody has run it on a real robot yet**.
+> **⚠️ This is beta code.** It uses the 2027 beta software. On this branch, [the big dumper](docs/big-dumper.md) **worked on a real robot** on December 30, 2026: Team 6721's 2026 robot. The starter robot (roller, elevator, arm and slide) has only been tested in simulation.
 
 **What's inside**
 

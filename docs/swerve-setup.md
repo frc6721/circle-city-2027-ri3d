@@ -4,7 +4,7 @@ Do these steps in order. Skipping one can make the robot spin or drive the wrong
 
 **This page is for:** Team 6721's 2026 robot. It has SDS MK4i modules, NEO motors for driving and steering, SPARK MAX motor controllers, and a Pigeon 2 gyro. The `main` branch is for different modules.
 
-> **⚠️ Not tested on a real robot yet.** On the first day, follow the [test plan](validation/test-plan.md). It has these checks and more, in a safe order.
+> **These numbers worked on Team 6721's 2026 robot** on December 30, 2026. If your robot is different, or a module was taken apart, still do every step here. The [test plan](validation/test-plan.md) has these checks and more, in a safe order.
 
 All the numbers are in [`DriveConstants.java`](../src/main/java/first/robot/subsystems/drive/DriveConstants.java).
 

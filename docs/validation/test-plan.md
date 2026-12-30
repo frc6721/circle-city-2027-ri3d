@@ -2,7 +2,9 @@
 
 For Team 6721's 2026 competition robot, after it gets a **Production** Systemcore. Use the `robot-2026` branch.
 
-**Go in order. If a step fails, stop and fix it before the next one.** This code has only been tested in simulation.
+**The robot worked on December 30, 2026.** Use this plan again after a repair, a wiring change, or on another robot.
+
+**Go in order. If a step fails, stop and fix it before the next one.**
 
 ## Stop the robot fast
 
@@ -172,7 +174,7 @@ Result: ______
 
 **Angles are in radians.** 3 degrees is 0.05. 90 degrees is 1.57. 180 degrees is 3.14.
 
-- [ ] In `Constants.java`, check that `ROBOT` is `BIG_DUMPER` and `SLOW_FOR_FIRST_TESTS` is `true`.
+- [ ] In `Constants.java`, check that `ROBOT` is `BIG_DUMPER`. Set `SLOW_FOR_FIRST_TESTS` back to `true`. It is `false` now.
 - [ ] A person deploys the code: in WPILib VS Code, press the WPILib button and choose **Deploy Robot Code**.
 - [ ] Open the Driver Station. It should show the robot and its code. **Don't enable.**
 - [ ] In Phoenix Tuner X, update the Pigeon to **27.0.x** firmware. Then restart the robot.

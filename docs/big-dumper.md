@@ -4,7 +4,7 @@ The big dumper is a complete example robot. It collects balls, holds a lot of th
 
 It is based on [Team 6721's robot](https://github.com/frc6721/RebuiltCode2026) from the 2026 game, REBUILT. The goal in that game was called the **hub**.
 
-> **⚠️ This code has only been tested in simulation.** Team 6721's robot was real, but this 2027 version has never run on one.
+> **This code worked on Team 6721's 2026 robot** on December 30, 2026: driving, collecting, shooting, aiming and autos. If your robot is different, or was taken apart since then, do [the checks in step 6](#6-before-you-use-a-real-robot) first.
 
 ## 1. Try it
 

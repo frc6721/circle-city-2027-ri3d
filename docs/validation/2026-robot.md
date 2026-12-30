@@ -1,28 +1,20 @@
 # Is this code ready for Team 6721's 2026 robot?
 
-Written December 30, 2026, for the `robot-2026` branch.
+Written December 30, 2026, for the `robot-2026` branch, and updated that day after the robot ran.
 
 ## The answer
 
-**Ready to start the [test plan](test-plan.md). Not ready to drive.** No robot has ever run this code.
+**Yes. It worked on the robot on December 30, 2026.** A person ran it on Team 6721's 2026 robot, with a Production Systemcore. They reported that driving, collecting, shooting, aiming and autos all worked.
 
-**What blocks driving:**
+The code they ran has the tag [`tested-on-robot-2026-12-30`](https://github.com/frc6721/circle-city-2027-ri3d/tree/tested-on-robot-2026-12-30). Slow mode was off.
 
-1. The robot doesn't have a Systemcore yet. This code can't run on a roboRIO.
-2. The 16 motor controllers and the gyro need 2027 firmware (the software inside each device).
-3. Simulation can't tell which way a real motor turns, or whether the wiring matches the code.
+**"Worked" is not a measurement.** Nobody wrote down how accurate the shots or the robot's position were. [What still needs measuring](#what-still-needs-measuring) has the list.
 
-**Do this first, before anyone removes the roboRIO:** write down every ID, firmware version and steering encoder zero offset. That is [step 0.2](test-plan.md#02-write-down-how-it-is-now). It is the way back if something goes wrong.
-
-**What you must decide or bring:**
-
-- Ask Team 6721 if anything was rewired or taken apart since their code last ran.
-- A fuse size for the Systemcore, chosen by a mentor. We found no official one.
-
-**Already answered (December 30):** Team 6721 said yes to changing the wiring and firmware. The last code on the robot was `iri`. The Systemcore is a **Production** unit.
+**Watch the battery.** The Driver Station log shows it dropped to 7.5 V while driving. The Systemcore protects itself at 6.75 V, unless someone changed that setting. Start with a charged battery.
 
 ## What each label means
 
+- **Worked on the robot:** a person ran it and said it worked. Nobody measured it.
 - **Proven in simulation:** a test on a laptop passed. It is not proof about the real robot.
 - **Matches 6721's code:** our number equals theirs. The robot itself may have changed since.
 - **Needs the robot:** the test plan step that checks it is listed.
@@ -45,24 +37,32 @@ Written December 30, 2026, for the `robot-2026` branch.
 
 Two things were added to make the first day safer:
 
-- **Slow mode** (`42d9d7d`). `SLOW_FOR_FIRST_TESTS` in `Constants.java` limits driving to 1 m/s, turning to 1.5 radians per second (about 86 degrees), and the slide to 0.15 m/s. Set it to `false` to go back to full speed. Do that only in [Part 10](test-plan.md#part-10-speed-it-up).
+- **Slow mode** (`42d9d7d`). `SLOW_FOR_FIRST_TESTS` in `Constants.java` limits driving to 1 m/s, turning to 1.5 radians per second (about 86 degrees), and the slide to 0.15 m/s. It is `false` now, because the robot drove well. Set it back to `true` after a repair.
 - **Motor Check autos** (`13d9849`). Each one turns a single motor or pair at 1 volt for 2 seconds or less.
 
-## What only the robot can prove
+## What the robot showed
+
+Every line here is **Worked on the robot**.
+
+| What | How we know |
+|---|---|
+| Every ID is on the right device, and every motor turns the right way | Driving and every mechanism worked |
+| The four steering offsets are close enough to drive well | It drove well. We used `iri`'s number for front right, where their branches disagree. |
+| The Pigeon is mounted the way the code expects | Driving and aiming both use it |
+| The slide and flywheel gains | Collecting and shooting worked |
+| The shot table | Shooting and aiming worked |
+
+## What still needs measuring
 
 Every line here is **Needs the robot**.
 
-| What | Why we can't know yet | Step |
+| What | Why it matters | Step |
 |---|---|---|
-| Every ID is on the right device | We only read their code | [2](test-plan.md#part-2-powered-but-disabled) |
-| Every motor turns the right way, and pairs don't fight | Simulation uses the same settings as the code, so a mistake would look fine | [4](test-plan.md#part-4-one-motor-at-a-time) |
-| The four steering offsets | They change if a module is taken apart. Their branches disagree about front right. We use `iri`, the last code on the robot. | [3.1](test-plan.md#31-wheels-by-hand) |
+| The exact steering offsets | A few degrees off still drives, but wears the wheels and hurts autos | [3.1](test-plan.md#31-wheels-by-hand) |
 | Wheel spacing is 20.75 by 26 in | [Notes in their code](https://github.com/frc6721/RebuiltCode2026/blob/e82508c/src/main/java/frc/robot/Constants.java#L106) describe a 26 inch square frame, which doesn't clearly agree | [1](test-plan.md#part-1-before-power) |
-| Wheel size | Wheels wear down | [7.2](test-plan.md#72-distance) |
-| The Pigeon is mounted flat, right side up | Their code uses the default mounting, and so does ours | [3.2](test-plan.md#32-gyro-and-mechanisms-by-hand) |
-| The slide and flywheel gains | Our slide gains are gentler than theirs and untested on hardware | [6](test-plan.md#part-6-mechanisms-on-blocks) |
-| The kicker bar drops | Their code pushes the slide 2 inches farther to drop it. Ours doesn't. | [6.1](test-plan.md#61-slide) |
-| Shots go in | Their table was tuned with different voltage settings | [9.2](test-plan.md#92-aim-with-balls) |
+| Wheel size | Wheels wear down, and the robot measures distance with them | [7.2](test-plan.md#72-distance) |
+| How many shots go in from each distance | Their table was tuned with different voltage settings | [9.2](test-plan.md#92-aim-with-balls) |
+| The kicker bar drops by itself | Their code pushes the slide 2 inches farther to drop it. Ours doesn't. | [6.1](test-plan.md#61-slide) |
 | The code is fast enough on a Systemcore | We only timed it on a laptop | [7.1](test-plan.md#71-drive), using `FullCycleMS` |
 
 ## What we don't know
@@ -238,7 +238,7 @@ The replay used a log from `13d9849`. After that, only `6ad7e10` changed robot c
 
 ## Software versions
 
-Use these together. The source is WPILib's [Systemcore testing page](https://github.com/wpilibsuite/SystemcoreTesting), read on December 30, 2026. Whether they work together on this robot **needs the robot**: steps [0.4](test-plan.md#04-set-up-the-systemcore), [0.5](test-plan.md#05-update-the-motor-controllers) and [3](test-plan.md#part-3-deployed-but-disabled).
+Use these together. The source is WPILib's [Systemcore testing page](https://github.com/wpilibsuite/SystemcoreTesting), read on December 30, 2026. The Systemcore image, WPILib and AdvantageKit versions were read from the robot. Check the motor controller and gyro firmware yourself in steps [0.5](test-plan.md#05-update-the-motor-controllers) and [3](test-plan.md#part-3-deployed-but-disabled).
 
 | What | Version |
 |---|---|
@@ -256,7 +256,7 @@ Their code used REVLib 2026.0.5 and Phoenix 6 26.2.0, so its firmware is probabl
 ## Risks that are left
 
 1. **It is all beta software.** WPILib lists [known problems](https://github.com/wpilibsuite/SystemcoreTesting#known-issues). The storage and USB 3 problems on that list don't affect Production units. Still keep a copy of your logs.
-2. **A motor could turn the wrong way.** Do Part 4 before anything else moves.
+2. **A motor could turn the wrong way after a repair.** Do Part 4 again if one is replaced or rewired.
 3. **The slide only knows how far it has moved.** Push it all the way in before every power on.
 4. **The shooter feeds even if it isn't ready,** after 4 seconds, or 2 when slow mode is off. Keep people behind the intake side.
 5. **It finds its place by counting wheel turns.** If wheels slip, aiming gets worse until you press D-pad down at the hub.
@@ -281,5 +281,5 @@ Their code used REVLib 2026.0.5 and Phoenix 6 26.2.0, so its firmware is probabl
 - `0031de3` Make the setup pages match Team 6721's robot
 - `929ace8` Line up the pretend gyro with the wheels in the tests
 - `efdd5b5` Check the wheels against the field in the straight driving test
-
-This report and the test plan come after these.
+- `aa3a877` and `3ceeb33` This report and the test plan
+- `dc56445` Turn slow mode off after the robot drove well
