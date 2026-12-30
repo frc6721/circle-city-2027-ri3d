@@ -13,11 +13,15 @@ import org.littletonrobotics.junction.Logger;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.system.Timer;
 import org.wpilib.util.Alert;
 
 public class Module {
   private static final double COMPARE_EVERY_RAD = Math.PI / 4.0;
   private static final double MAX_DISAGREEMENT_DEGREES = 15.0;
+
+  /** A wheel that moves this much farther than its speed allows must have restarted. */
+  private static final double RESTART_JUMP_METERS = 0.25;
 
   private final ModuleIO io;
   private final ModuleIOInputsAutoLogged inputs = new ModuleIOInputsAutoLogged();
@@ -26,11 +30,22 @@ public class Module {
   private final Alert driveDisconnectedAlert;
   private final Alert turnDisconnectedAlert;
   private final Alert encodersDisagreeAlert;
+  private final Alert driveRestartedAlert;
 
   /** Where both steering encoders were the last time we compared them. */
   private Rotation2d comparedPosition = null;
 
   private double comparedMotorPositionRad = 0.0;
+
+  // The last time the drive encoder changed: what it read, how fast it was going, and when
+  private double lastEncoderMeters = 0.0;
+  private double lastVelocityMetersPerSec = 0.0;
+  private double lastChangeSeconds = 0.0;
+
+  /** Distance from before the drive motor controller restarted. */
+  private double restartOffsetMeters = 0.0;
+
+  private double positionMeters = 0.0;
   private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
 
   public Module(ModuleIO io, int index) {
@@ -49,6 +64,12 @@ public class Module {
                 + Integer.toString(index)
                 + ". Check the wire from the module's encoder, then the inversion settings.",
             Alert.Level.HIGH);
+    driveRestartedAlert =
+        new Alert(
+            "The drive motor controller on module "
+                + Integer.toString(index)
+                + " lost power and restarted. Check its power wires and breaker.",
+            Alert.Level.MEDIUM);
   }
 
   public void periodic() {
@@ -59,15 +80,42 @@ public class Module {
     int sampleCount = inputs.odometryTimestamps.length; // All signals are sampled together
     odometryPositions = new SwerveModulePosition[sampleCount];
     for (int i = 0; i < sampleCount; i++) {
-      double positionMeters = inputs.odometryDrivePositionsRad[i] * WHEEL_RADIUS_METERS;
+      double sampleMeters =
+          removeRestarts(inputs.odometryDrivePositionsRad[i], inputs.odometryTimestamps[i]);
       Rotation2d angle = inputs.odometryTurnPositions[i];
-      odometryPositions[i] = new SwerveModulePosition(positionMeters, angle);
+      odometryPositions[i] = new SwerveModulePosition(sampleMeters, angle);
     }
+    positionMeters = removeRestarts(inputs.drivePositionRad, Timer.getTimestamp());
 
     // Update alerts
     driveDisconnectedAlert.set(!inputs.driveConnected);
     turnDisconnectedAlert.set(!inputs.turnConnected);
     compareSteeringEncoders();
+  }
+
+  /**
+   * Turns a drive encoder reading into meters driven.
+   *
+   * <p>A motor controller that loses power for a moment starts counting from 0 again. Without this,
+   * the robot would think that the wheel suddenly rolled all the way back to where it started.
+   */
+  private double removeRestarts(double encoderRad, double timestampSeconds) {
+    double encoderMeters = encoderRad * WHEEL_RADIUS_METERS;
+    double velocity = getVelocityMetersPerSec();
+    double moved = encoderMeters - lastEncoderMeters;
+    if (moved != 0.0) {
+      double seconds = Math.max(0.0, timestampSeconds - lastChangeSeconds);
+      double expected = (velocity + lastVelocityMetersPerSec) / 2.0 * seconds;
+      double fastest = Math.max(Math.abs(velocity), Math.abs(lastVelocityMetersPerSec));
+      if (Math.abs(moved - expected) > RESTART_JUMP_METERS + fastest * seconds / 2.0) {
+        restartOffsetMeters -= moved;
+        driveRestartedAlert.set(true);
+      }
+      lastEncoderMeters = encoderMeters;
+      lastVelocityMetersPerSec = velocity;
+      lastChangeSeconds = timestampSeconds;
+    }
+    return encoderMeters + restartOffsetMeters;
   }
 
   /**
@@ -127,7 +175,7 @@ public class Module {
 
   /** Returns the current drive position of the module in meters. */
   public double getPositionMeters() {
-    return inputs.drivePositionRad * WHEEL_RADIUS_METERS;
+    return positionMeters;
   }
 
   /** Returns the current drive velocity of the module in meters per second. */
