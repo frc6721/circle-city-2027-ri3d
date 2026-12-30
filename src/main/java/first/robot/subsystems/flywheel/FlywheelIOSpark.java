@@ -26,6 +26,7 @@ public class FlywheelIOSpark implements FlywheelIO {
   private static void configure(SparkFlex spark, boolean inverted) {
     SparkFlexConfig config = new SparkFlexConfig();
     config
+        .secondaryCurrentLimit(Motor.INSTANT_CURRENT_LIMIT_AMPS)
         .inverted(inverted)
         .idleMode(IdleMode.kCoast)
         .smartCurrentLimit(Motor.CURRENT_LIMIT_AMPS)

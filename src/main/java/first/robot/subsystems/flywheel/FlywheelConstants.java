@@ -52,7 +52,10 @@ public final class FlywheelConstants {
     public static final boolean RIGHT_INVERTED = true;
 
     /** For each motor. Protects it from a jam. Ask a mentor before raising it. */
-    public static final int CURRENT_LIMIT_AMPS = 50;
+    public static final int CURRENT_LIMIT_AMPS = 60;
+
+    /** If the current ever jumps this high, the motor controller cuts power for an instant. */
+    public static final double INSTANT_CURRENT_LIMIT_AMPS = 70.0;
   }
 
   /** Where you want the mechanism to go. You can change these live. */

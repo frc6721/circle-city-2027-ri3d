@@ -36,6 +36,9 @@ public final class HopperConstants {
 
     /** Protects the motor if a ball jams. Ask a mentor before raising it. */
     public static final int CURRENT_LIMIT_AMPS = 40;
+
+    /** If the current ever jumps this high, the motor controller cuts power for an instant. */
+    public static final double INSTANT_CURRENT_LIMIT_AMPS = 55.0;
   }
 
   /** Where you want the mechanism to go. You can change these live. */

@@ -28,6 +28,7 @@ public class IntakeRollerIOSpark implements IntakeRollerIO {
   private static void configure(SparkMax spark, boolean inverted) {
     SparkMaxConfig config = new SparkMaxConfig();
     config
+        .secondaryCurrentLimit(Motor.INSTANT_CURRENT_LIMIT_AMPS)
         .inverted(inverted)
         .idleMode(IdleMode.kCoast)
         .smartCurrentLimit(Motor.CURRENT_LIMIT_AMPS)

@@ -21,6 +21,7 @@ public class HopperIOSpark implements HopperIO {
   public HopperIOSpark() {
     SparkMaxConfig config = new SparkMaxConfig();
     config
+        .secondaryCurrentLimit(Motor.INSTANT_CURRENT_LIMIT_AMPS)
         .inverted(Motor.INVERTED)
         .idleMode(IdleMode.kBrake) // stop quickly, so a ball does not roll into the flywheel
         .smartCurrentLimit(Motor.CURRENT_LIMIT_AMPS)

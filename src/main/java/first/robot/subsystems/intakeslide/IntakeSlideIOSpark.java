@@ -27,6 +27,7 @@ public class IntakeSlideIOSpark implements IntakeSlideIO {
   public IntakeSlideIOSpark() {
     SparkMaxConfig config = new SparkMaxConfig();
     config
+        .secondaryCurrentLimit(Motor.INSTANT_CURRENT_LIMIT_AMPS)
         .inverted(Motor.INVERTED)
         .idleMode(IdleMode.kBrake)
         .smartCurrentLimit(Motor.CURRENT_LIMIT_AMPS)

@@ -26,6 +26,7 @@ public class FeederIOSpark implements FeederIO {
   private static void configure(SparkMax spark, boolean inverted) {
     SparkMaxConfig config = new SparkMaxConfig();
     config
+        .secondaryCurrentLimit(Motor.INSTANT_CURRENT_LIMIT_AMPS)
         .inverted(inverted)
         .idleMode(IdleMode.kBrake) // stop quickly, so a ball does not roll into the flywheel
         .smartCurrentLimit(Motor.CURRENT_LIMIT_AMPS)
