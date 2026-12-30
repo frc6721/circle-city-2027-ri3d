@@ -104,13 +104,16 @@ public final class FlywheelConstants {
         new InterpolatingDoubleTreeMap();
 
     static {
+      // From Team 6721's ShooterConstants.java (branch "iri", commit e82508c).
       // TODO: Replace these with shots measured on your robot.
-      addRow(90.0, 3150.0);
-      addRow(95.0, 3200.0);
-      addRow(112.0, 3350.0);
-      addRow(140.0, 3800.0);
-      addRow(155.0, 3980.0);
-      addRow(171.0, 4200.0);
+      addRow(90.0, 3200.0);
+      addRow(95.0, 3250.0);
+      addRow(112.0, 3400.0);
+      addRow(140.0, 3850.0);
+      addRow(155.0, 4030.0);
+      addRow(171.0, 4250.0);
+      // They also have 220 and 350 inches, for passing balls across the field. We left those out,
+      // so a robot that is lost can't spin the flywheel that fast.
     }
 
     private static void addRow(double distanceInches, double rpm) {
