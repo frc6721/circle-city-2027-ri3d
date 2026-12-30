@@ -26,11 +26,15 @@ public class Arm extends SubsystemBase {
 
   private final ArmFeedforward feedforward = new ArmFeedforward(0.0, 0.0, 0.0);
   private final Alert disconnectedAlert = new Alert("Arm motor is disconnected.", Alert.Level.HIGH);
+  private final Alert lostPositionAlert =
+      new Alert(
+          "Arm lost track of its position. Move it to its starting angle, then restart the code.",
+          Alert.Level.HIGH);
   private double goalDegrees = 0.0;
+  private boolean wasMoving = false;
 
   public Arm(ArmIO io) {
     this.io = io;
-    setDefaultCommand(hold());
   }
 
   /** Runs once per loop, even when the robot is disabled. */
@@ -40,6 +44,7 @@ public class Arm extends SubsystemBase {
     io.updateInputs(inputs);
     Logger.processInputs("Arm", inputs);
     disconnectedAlert.set(!inputs.connected);
+    lostPositionAlert.set(inputs.connected && !inputs.positionKnown);
 
     // Use the latest tuning numbers
     pid.setPID(Gains.KP.get(), 0.0, Gains.KD.get());
@@ -48,24 +53,27 @@ public class Arm extends SubsystemBase {
     feedforward.setKg(Gains.KG.get());
     feedforward.setKv(Gains.KV.get());
 
-    if (RobotState.isDisabled()) {
-      // Stay where we are when the robot is enabled again, instead of jumping to the old goal
+    boolean canMove = RobotState.isEnabled() && inputs.connected && inputs.positionKnown;
+    if (!canMove || !wasMoving) {
+      // Start from where we really are, so it never jumps toward an old goal
       goalDegrees = inputs.angleDegrees;
       pid.reset(inputs.angleDegrees);
+    }
+    wasMoving = canMove;
+
+    if (canMove) {
+      // Feedforward guesses the voltage. PID fixes whatever the guess got wrong.
+      double pidVolts = pid.calculate(inputs.angleDegrees, goalDegrees);
+      // Gravity pulls hardest when the arm is level, so the feedforward needs to know the angle
+      double feedforwardVolts =
+          feedforward.calculate(
+              Math.toRadians(pid.getSetpoint().position), pid.getSetpoint().velocity);
+      io.setVoltage(pidVolts + feedforwardVolts);
+    } else {
       io.setVoltage(0.0);
     }
     Logger.recordOutput("Arm/GoalDegrees", goalDegrees);
     Logger.recordOutput("Arm/SetpointDegrees", pid.getSetpoint().position);
-  }
-
-  private void moveToward(double angleDegrees) {
-    goalDegrees = Math.clamp(angleDegrees, Physical.MIN_ANGLE_DEGREES, Physical.MAX_ANGLE_DEGREES);
-    double pidVolts = pid.calculate(inputs.angleDegrees, goalDegrees);
-    // Gravity pulls hardest when the arm is level, so the feedforward needs to know the angle
-    double feedforwardVolts =
-        feedforward.calculate(
-            Math.toRadians(pid.getSetpoint().position), pid.getSetpoint().velocity);
-    io.setVoltage(pidVolts + feedforwardVolts);
   }
 
   /** True when we are close to the goal. Only check this while a goToAngle command is running. */
@@ -76,13 +84,15 @@ public class Arm extends SubsystemBase {
 
   // Commands: what the rest of the robot can ask the arm to do
 
-  /** Moves to an angle and stays there until another command takes over. */
+  /**
+   * Moves to an angle. When the command ends, the arm stays at its last goal, because {@link
+   * #periodic} keeps working toward it.
+   */
   public Command goToAngle(DoubleSupplier degrees) {
-    return run(() -> moveToward(degrees.getAsDouble())).withName("Arm_GoToAngle");
-  }
-
-  /** Stays at the last goal. This runs whenever nothing else is using the arm. */
-  public Command hold() {
-    return run(() -> moveToward(goalDegrees)).withName("Arm_Hold");
+    return run(() ->
+            goalDegrees =
+                Math.clamp(
+                    degrees.getAsDouble(), Physical.MIN_ANGLE_DEGREES, Physical.MAX_ANGLE_DEGREES))
+        .withName("Arm_GoToAngle");
   }
 }

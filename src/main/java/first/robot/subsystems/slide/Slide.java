@@ -32,11 +32,15 @@ public class Slide extends SubsystemBase {
   private final SimpleMotorFeedforward feedforward = new SimpleMotorFeedforward(0.0, 0.0);
   private final Alert disconnectedAlert =
       new Alert("Slide motor is disconnected.", Alert.Level.HIGH);
+  private final Alert lostPositionAlert =
+      new Alert(
+          "Slide lost track of its position. Move it all the way in, then restart the robot code.",
+          Alert.Level.HIGH);
   private double goalMeters = 0.0;
+  private boolean wasMoving = false;
 
   public Slide(SlideIO io) {
     this.io = io;
-    setDefaultCommand(hold());
   }
 
   /** Runs once per loop, even when the robot is disabled. */
@@ -46,6 +50,7 @@ public class Slide extends SubsystemBase {
     io.updateInputs(inputs);
     Logger.processInputs("Slide", inputs);
     disconnectedAlert.set(!inputs.connected);
+    lostPositionAlert.set(inputs.connected && !inputs.positionKnown);
 
     // Use the latest tuning numbers
     pid.setPID(Gains.KP.get(), 0.0, Gains.KD.get());
@@ -53,22 +58,24 @@ public class Slide extends SubsystemBase {
     feedforward.setKs(Gains.KS.get());
     feedforward.setKv(Gains.KV.get());
 
-    if (RobotState.isDisabled()) {
-      // Stay where we are when the robot is enabled again, instead of jumping to the old goal
+    boolean canMove = RobotState.isEnabled() && inputs.connected && inputs.positionKnown;
+    if (!canMove || !wasMoving) {
+      // Start from where we really are, so it never jumps toward an old goal
       goalMeters = inputs.extensionMeters;
       pid.reset(inputs.extensionMeters);
+    }
+    wasMoving = canMove;
+
+    if (canMove) {
+      // Feedforward guesses the voltage. PID fixes whatever the guess got wrong.
+      double pidVolts = pid.calculate(inputs.extensionMeters, goalMeters);
+      double feedforwardVolts = feedforward.calculate(pid.getSetpoint().velocity);
+      io.setVoltage(pidVolts + feedforwardVolts);
+    } else {
       io.setVoltage(0.0);
     }
     Logger.recordOutput("Slide/GoalMeters", goalMeters);
     Logger.recordOutput("Slide/SetpointMeters", pid.getSetpoint().position);
-  }
-
-  private void moveToward(double extensionMeters) {
-    goalMeters =
-        Math.clamp(extensionMeters, Physical.MIN_EXTENSION_METERS, Physical.MAX_EXTENSION_METERS);
-    double pidVolts = pid.calculate(inputs.extensionMeters, goalMeters);
-    double feedforwardVolts = feedforward.calculate(pid.getSetpoint().velocity);
-    io.setVoltage(pidVolts + feedforwardVolts);
   }
 
   /**
@@ -81,13 +88,17 @@ public class Slide extends SubsystemBase {
 
   // Commands: what the rest of the robot can ask the slide to do
 
-  /** Moves to a distance and stays there until another command takes over. */
+  /**
+   * Moves to a distance. When the command ends, the slide stays at its last goal, because {@link
+   * #periodic} keeps working toward it.
+   */
   public Command goToExtension(DoubleSupplier meters) {
-    return run(() -> moveToward(meters.getAsDouble())).withName("Slide_GoToExtension");
-  }
-
-  /** Stays at the last goal. This runs whenever nothing else is using the slide. */
-  public Command hold() {
-    return run(() -> moveToward(goalMeters)).withName("Slide_Hold");
+    return run(() ->
+            goalMeters =
+                Math.clamp(
+                    meters.getAsDouble(),
+                    Physical.MIN_EXTENSION_METERS,
+                    Physical.MAX_EXTENSION_METERS))
+        .withName("Slide_GoToExtension");
   }
 }

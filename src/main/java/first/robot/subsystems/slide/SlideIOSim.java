@@ -28,6 +28,7 @@ public class SlideIOSim implements SlideIO {
     sim.update(Constants.loopPeriodSecs);
 
     inputs.connected = true;
+    inputs.positionKnown = true;
     inputs.extensionMeters = sim.getPosition();
     inputs.velocityMetersPerSec = sim.getVelocity();
     inputs.appliedVolts = appliedVolts;

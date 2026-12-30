@@ -9,6 +9,10 @@ public interface SlideIO {
   @AutoLog
   public static class SlideIOInputs {
     public boolean connected = false;
+
+    /** False when the motor controller lost power and forgot where the slide is. */
+    public boolean positionKnown = false;
+
     public double extensionMeters = 0.0;
     public double velocityMetersPerSec = 0.0;
     public double appliedVolts = 0.0;

@@ -73,7 +73,9 @@ public class Roller extends SubsystemBase {
 
   /** Spins at a speed until the command is stopped. */
   public Command runAtSpeed(DoubleSupplier rpm) {
-    return run(() -> runAt(rpm.getAsDouble())).withName("Roller_RunAtSpeed");
+    return run(() -> runAt(rpm.getAsDouble()))
+        .finallyDo(this::stopMotor)
+        .withName("Roller_RunAtSpeed");
   }
 
   public Command intake() {

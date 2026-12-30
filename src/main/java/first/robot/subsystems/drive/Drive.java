@@ -143,6 +143,13 @@ public class Drive extends SubsystemBase {
       poseEstimator.updateWithTime(sampleTimestamps[i], rawGyroRotation, modulePositions);
     }
 
+    // If one motor controller stops responding we get no samples, but the gyro still works. Keep
+    // using it, so the robot still knows which way it is facing.
+    if (sampleCount == 0 && gyroInputs.connected) {
+      rawGyroRotation = gyroInputs.yawPosition;
+      poseEstimator.update(rawGyroRotation, getModulePositions());
+    }
+
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && Constants.currentMode != Mode.SIM);
   }

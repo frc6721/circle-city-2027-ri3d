@@ -10,6 +10,7 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.HAL;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.geometry.Pose2d;
@@ -27,6 +28,7 @@ import org.wpilib.tunable.TunableDouble;
  */
 class RobotSimTest {
   private static final NetworkTableInstance robotTables = NetworkTableInstance.getDefault();
+  private static final AtomicReference<Throwable> crash = new AtomicReference<>();
   private static GamepadSim gamepad;
 
   @BeforeAll
@@ -38,13 +40,10 @@ class RobotSimTest {
 
     Thread robotThread = new Thread(() -> new Robot().startCompetition(), "Robot");
     robotThread.setDaemon(true);
-    AtomicReference<Throwable> crash = new AtomicReference<>();
     robotThread.setUncaughtExceptionHandler((thread, error) -> crash.set(error));
     robotThread.start();
     while (!SimHooks.getProgramStarted()) {
-      if (crash.get() != null) {
-        throw new AssertionError("The robot code crashed while starting up", crash.get());
-      }
+      checkForCrash();
       sleep(10);
     }
     DriverStationSim.setDsAttached(true);
@@ -60,6 +59,7 @@ class RobotSimTest {
     gamepad.setDpadUpButton(false);
     gamepad.setDpadRightButton(false);
     gamepad.setFaceUpButton(false);
+    gamepad.setFaceRightButton(false);
     gamepad.notifyNewData();
     setMode(false, RobotMode.TELEOPERATED);
     runFor(1.0);
@@ -95,7 +95,10 @@ class RobotSimTest {
     assertEquals(45.0, scoring.getRotation().getDegrees(), 5.0);
     assertTrue(getNumber("Roller/VelocityRpm") < -100.0);
 
-    runFor(4.0); // Now it should be back
+    runFor(1.0); // Now it should be driving back with the roller off
+    assertEquals(0.0, getNumber("Roller/AppliedVolts"), 0.01);
+
+    runFor(3.0); // Now it should be back
     assertEquals(0.0, getPose().getTranslation().getNorm(), 0.1);
   }
 
@@ -154,11 +157,34 @@ class RobotSimTest {
   }
 
   @Test
+  void resettingForwardWorksForBothAlliances() {
+    for (var station :
+        new AllianceStationID[] {AllianceStationID.BLUE_1, AllianceStationID.RED_1}) {
+      DriverStationSim.setAllianceStationId(station);
+      gamepad.setFaceRightButton(true);
+      gamepad.notifyNewData();
+      runFor(0.1);
+      Pose2d start = getPose();
+      setMode(true, RobotMode.TELEOPERATED);
+      gamepad.setLeftY(-1.0);
+      gamepad.notifyNewData();
+      runFor(1.0);
+
+      // After a reset, forward on the stick must be forward for the robot, not backward
+      assertTrue(getPose().relativeTo(start).getX() > 0.5, station + " drove the wrong way");
+      letGoOfEverything();
+    }
+  }
+
+  @Test
   void badTuningNumbersAreHarmless() {
     TunableDouble kP = ElevatorConstants.Gains.KP;
     TunableDouble maxVelocity = ElevatorConstants.Gains.MAX_VELOCITY;
     double goodKp = kP.get();
     double goodVelocity = maxVelocity.get();
+
+    kP.set(Double.NaN);
+    assertEquals(goodKp, kP.get()); // "Not a number" should be ignored
 
     tuneFromLaptop("Elevator/kP", -5.0, () -> kP.get() == 0.0);
     tuneFromLaptop("Elevator/MaxVelocityMetersPerSec", 0.0, () -> maxVelocity.get() == 0.0);
@@ -204,7 +230,14 @@ class RobotSimTest {
   /** Moves simulated time forward, one robot loop at a time. */
   private static void runFor(double seconds) {
     for (double time = 0.0; time < seconds; time += Constants.loopPeriodSecs) {
+      checkForCrash();
       SimHooks.stepTiming(Constants.loopPeriodSecs);
+    }
+  }
+
+  private static void checkForCrash() {
+    if (crash.get() != null) {
+      throw new AssertionError("The robot code crashed", crash.get());
     }
   }
 

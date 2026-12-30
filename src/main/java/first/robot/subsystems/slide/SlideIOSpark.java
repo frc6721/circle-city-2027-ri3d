@@ -45,9 +45,8 @@ public class SlideIOSpark implements SlideIO {
         () ->
             spark.configure(
                 config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
-    SparkUtil.tryUntilOk(
-        5,
-        () -> encoder.setPosition(Physical.MIN_EXTENSION_METERS / Physical.METERS_PER_MOTOR_TURN));
+    SparkUtil.setStartingPosition(
+        spark, encoder, Physical.MIN_EXTENSION_METERS / Physical.METERS_PER_MOTOR_TURN);
   }
 
   @Override
@@ -64,6 +63,7 @@ public class SlideIOSpark implements SlideIO {
             && output.isValid()
             && busVoltage.isValid()
             && current.isValid();
+    inputs.positionKnown = !SparkUtil.hasLostPower(spark);
     inputs.extensionMeters = position.get() * Physical.METERS_PER_MOTOR_TURN;
     inputs.velocityMetersPerSec = velocity.get() / 60.0 * Physical.METERS_PER_MOTOR_TURN;
     inputs.appliedVolts = output.get() * busVoltage.get();

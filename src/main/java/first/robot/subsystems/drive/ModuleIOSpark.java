@@ -46,7 +46,7 @@ import org.wpilib.system.Timer;
  * called "seeding".
  */
 public class ModuleIOSpark implements ModuleIO {
-  /** Seed again if the two encoders disagree by more than this while the robot is disabled. */
+  /** The two encoders should always agree at least this well when the wheel is not turning. */
   private static final double MAX_DISAGREEMENT_DEGREES = 3.0;
 
   private final Rotation2d encoderOffset;
@@ -60,6 +60,7 @@ public class ModuleIOSpark implements ModuleIO {
   private final SparkClosedLoopController driveController;
   private final SparkClosedLoopController turnController;
   private final Timer seedTimer = new Timer();
+  private final Timer startupTimer = new Timer();
 
   /** The PID gains the SPARK MAXes are using now: drive P, drive D, turn P, turn D. */
   private double[] activeGains = latestGains();
@@ -144,7 +145,9 @@ public class ModuleIOSpark implements ModuleIO {
             turnSpark.configure(
                 turnConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
     SparkUtil.tryUntilOk(5, () -> turnEncoder.setPosition(getSeedPosition()));
+    SparkUtil.tryUntilOk(5, turnSpark::clearFaults);
     seedTimer.start();
+    startupTimer.start();
 
     // Create odometry queues
     timestampQueue = SparkOdometryThread.getInstance().makeTimestampQueue();
@@ -267,16 +270,25 @@ public class ModuleIOSpark implements ModuleIO {
   }
 
   /**
-   * Fixes the steering angle if a SPARK MAX lost power for a moment. This only happens while the
-   * robot is disabled, because changing the angle while driving would jerk the wheels.
+   * Copies the angle again if the SPARK MAX lost power and forgot it, and for the first few seconds
+   * after startup in case the first reading was bad.
+   *
+   * <p>At any other time we trust the motor's encoder. If the two disagree then, the likely cause
+   * is a loose Thrifty encoder wire, and copying a bad angle would break a wheel that was working.
    */
   private void seedAgainIfNeeded(ModuleIOInputs inputs) {
-    if (!RobotState.isDisabled() || !inputs.turnConnected || !seedTimer.hasElapsed(1.0)) {
-      return;
-    }
-    double disagreement = getAbsoluteAngle().minus(inputs.turnPosition).getDegrees();
-    if (Math.abs(disagreement) > MAX_DISAGREEMENT_DEGREES) {
-      turnEncoder.setPosition(getSeedPosition());
+    double disagreement = Math.abs(getAbsoluteAngle().minus(inputs.turnPosition).getDegrees());
+    inputs.turnEncodersAgree = disagreement < MAX_DISAGREEMENT_DEGREES;
+
+    boolean lostPower = SparkUtil.hasLostPower(turnSpark);
+    boolean justStarted = RobotState.isDisabled() && !startupTimer.hasElapsed(5.0);
+    if (inputs.turnConnected && (lostPower || justStarted) && seedTimer.hasElapsed(1.0)) {
+      if (!inputs.turnEncodersAgree) {
+        turnEncoder.setPosition(getSeedPosition());
+      }
+      if (lostPower) {
+        turnSpark.clearFaults();
+      }
       seedTimer.restart();
     }
   }

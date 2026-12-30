@@ -10,6 +10,7 @@ package first.robot.subsystems.drive;
 import static first.robot.subsystems.drive.DriveConstants.Physical.WHEEL_RADIUS_METERS;
 
 import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
@@ -22,6 +23,11 @@ public class Module {
 
   private final Alert driveDisconnectedAlert;
   private final Alert turnDisconnectedAlert;
+  private final Alert encodersDisagreeAlert;
+
+  // The encoders disagree for a moment whenever a wheel turns quickly, so ignore short differences
+  private final Debouncer encodersAgreeDebounce =
+      new Debouncer(1.0, Debouncer.DebounceType.FALLING);
   private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
 
   public Module(ModuleIO io, int index) {
@@ -34,6 +40,12 @@ public class Module {
     turnDisconnectedAlert =
         new Alert(
             "Disconnected turn motor on module " + Integer.toString(index) + ".", Alert.Level.HIGH);
+    encodersDisagreeAlert =
+        new Alert(
+            "The two steering encoders disagree on module "
+                + Integer.toString(index)
+                + ". Check the Thrifty encoder's wire and the inversion settings.",
+            Alert.Level.MEDIUM);
   }
 
   public void periodic() {
@@ -52,6 +64,7 @@ public class Module {
     // Update alerts
     driveDisconnectedAlert.set(!inputs.driveConnected);
     turnDisconnectedAlert.set(!inputs.turnConnected);
+    encodersDisagreeAlert.set(!encodersAgreeDebounce.calculate(inputs.turnEncodersAgree));
   }
 
   /** Runs the module with the specified setpoint velocity. Returns the optimized velocity. */

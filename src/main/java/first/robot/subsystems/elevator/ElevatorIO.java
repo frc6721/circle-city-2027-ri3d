@@ -9,6 +9,10 @@ public interface ElevatorIO {
   @AutoLog
   public static class ElevatorIOInputs {
     public boolean connected = false;
+
+    /** False when the motor controller lost power and forgot where the elevator is. */
+    public boolean positionKnown = false;
+
     public double heightMeters = 0.0;
     public double velocityMetersPerSec = 0.0;
     public double appliedVolts = 0.0;

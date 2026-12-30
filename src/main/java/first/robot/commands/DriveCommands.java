@@ -59,6 +59,22 @@ public class DriveCommands {
   }
 
   /**
+   * Tells the robot it is facing away from the driver.
+   *
+   * <p>0 degrees points from the red drivers toward the blue drivers, so for a blue driver "away"
+   * is 180 degrees.
+   */
+  public static Command resetForward(Drive drive) {
+    return Commands.runOnce(
+        () -> {
+          boolean isBlue = MatchState.getAlliance().equals(Optional.of(Alliance.BLUE));
+          Rotation2d away = isBlue ? Rotation2d.PI : Rotation2d.ZERO;
+          drive.setPose(new Pose2d(drive.getPose().getTranslation(), away));
+        },
+        drive);
+  }
+
+  /**
    * Field relative drive command using two joysticks (controlling linear and angular velocities).
    */
   public static Command joystickDrive(

@@ -45,8 +45,8 @@ public class ElevatorIOSpark implements ElevatorIO {
         () ->
             spark.configure(
                 config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
-    SparkUtil.tryUntilOk(
-        5, () -> encoder.setPosition(Physical.MIN_HEIGHT_METERS / Physical.METERS_PER_MOTOR_TURN));
+    SparkUtil.setStartingPosition(
+        spark, encoder, Physical.MIN_HEIGHT_METERS / Physical.METERS_PER_MOTOR_TURN);
   }
 
   @Override
@@ -63,6 +63,7 @@ public class ElevatorIOSpark implements ElevatorIO {
             && output.isValid()
             && busVoltage.isValid()
             && current.isValid();
+    inputs.positionKnown = !SparkUtil.hasLostPower(spark);
     inputs.heightMeters = position.get() * Physical.METERS_PER_MOTOR_TURN;
     inputs.velocityMetersPerSec = velocity.get() / 60.0 * Physical.METERS_PER_MOTOR_TURN;
     inputs.appliedVolts = output.get() * busVoltage.get();

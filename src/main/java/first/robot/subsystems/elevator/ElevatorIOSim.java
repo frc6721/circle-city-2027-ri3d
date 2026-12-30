@@ -24,6 +24,7 @@ public class ElevatorIOSim implements ElevatorIO {
     sim.update(Constants.loopPeriodSecs);
 
     inputs.connected = true;
+    inputs.positionKnown = true;
     inputs.heightMeters = sim.getPosition();
     inputs.velocityMetersPerSec = sim.getVelocity();
     inputs.appliedVolts = appliedVolts;

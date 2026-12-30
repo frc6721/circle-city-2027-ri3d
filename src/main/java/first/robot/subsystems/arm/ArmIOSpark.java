@@ -45,10 +45,8 @@ public class ArmIOSpark implements ArmIO {
         () ->
             spark.configure(
                 config, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
-    SparkUtil.tryUntilOk(
-        5,
-        () ->
-            encoder.setPosition(Physical.STARTING_ANGLE_DEGREES / Physical.DEGREES_PER_MOTOR_TURN));
+    SparkUtil.setStartingPosition(
+        spark, encoder, Physical.STARTING_ANGLE_DEGREES / Physical.DEGREES_PER_MOTOR_TURN);
   }
 
   @Override
@@ -65,6 +63,7 @@ public class ArmIOSpark implements ArmIO {
             && output.isValid()
             && busVoltage.isValid()
             && current.isValid();
+    inputs.positionKnown = !SparkUtil.hasLostPower(spark);
     inputs.angleDegrees = position.get() * Physical.DEGREES_PER_MOTOR_TURN;
     inputs.velocityDegreesPerSec = velocity.get() / 60.0 * Physical.DEGREES_PER_MOTOR_TURN;
     inputs.appliedVolts = output.get() * busVoltage.get();

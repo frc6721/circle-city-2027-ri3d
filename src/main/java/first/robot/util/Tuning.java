@@ -1,6 +1,7 @@
 package first.robot.util;
 
 import first.robot.Constants;
+import java.util.function.DoubleUnaryOperator;
 import org.littletonrobotics.junction.AutoLog;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.math.trajectory.TrapezoidProfile;
@@ -36,9 +37,7 @@ public final class Tuning {
 
   /** Makes a number that can be anything, such as a goal position or speed. */
   public static TunableDouble number(String name, double value) {
-    TunableDouble number = TunableDouble.createConfig(value, config());
-    Tunables.publish(name, number);
-    return number;
+    return publish(name, value, newValue -> newValue);
   }
 
   /**
@@ -48,12 +47,7 @@ public final class Tuning {
    * a typing mistake could break something.
    */
   public static TunableDouble gain(String name, double real, double sim) {
-    double[] value = {USING_SIM_GAINS ? sim : real};
-    TunableDouble gain =
-        TunableDouble.createConfig(
-            () -> value[0], newValue -> value[0] = Math.max(0.0, newValue), config());
-    Tunables.publish(name, gain);
-    return gain;
+    return publish(name, USING_SIM_GAINS ? sim : real, newValue -> Math.max(0.0, newValue));
   }
 
   /** Makes a gain that starts the same on the real robot and in simulation. */
@@ -69,9 +63,21 @@ public final class Tuning {
         Math.max(1e-6, maxVelocity.get()), Math.max(1e-6, maxAcceleration.get()));
   }
 
-  private static TunableConfig config() {
-    return TunableConfig.of(
-        Constants.TUNING_ENABLED ? TunableOption.MUTABLE : TunableOption.IMMUTABLE);
+  private static TunableDouble publish(String name, double start, DoubleUnaryOperator fix) {
+    double[] value = {start};
+    TunableDouble number =
+        TunableDouble.createConfig(
+            () -> value[0],
+            newValue -> {
+              // Ignore "infinity" and "not a number", which would spread through all our math
+              if (Double.isFinite(newValue)) {
+                value[0] = fix.applyAsDouble(newValue);
+              }
+            },
+            TunableConfig.of(
+                Constants.TUNING_ENABLED ? TunableOption.MUTABLE : TunableOption.IMMUTABLE));
+    Tunables.publish(name, number);
+    return number;
   }
 
   private Tuning() {}

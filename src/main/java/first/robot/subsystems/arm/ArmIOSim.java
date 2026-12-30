@@ -24,6 +24,7 @@ public class ArmIOSim implements ArmIO {
     sim.update(Constants.loopPeriodSecs);
 
     inputs.connected = true;
+    inputs.positionKnown = true;
     inputs.angleDegrees = Math.toDegrees(sim.getAngle());
     inputs.velocityDegreesPerSec = Math.toDegrees(sim.getVelocity());
     inputs.appliedVolts = appliedVolts;

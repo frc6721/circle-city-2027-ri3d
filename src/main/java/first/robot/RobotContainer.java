@@ -38,7 +38,6 @@ import first.robot.subsystems.slide.SlideIOSpark;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.Commands;
 import org.wpilib.command2.button.CommandGamepad;
-import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 
 /** Creates every subsystem, and connects controller buttons to commands. */
@@ -133,17 +132,12 @@ public class RobotContainer {
     // Press the left button (X on Xbox) to turn the wheels into an X, which is hard to push
     controller.faceLeft().onTrue(Commands.runOnce(drive::stopWithX, drive).withName("StopWithX"));
 
-    // Press the right button (B on Xbox) to make the way the robot is facing the new 0 degrees
+    // Point the robot away from the driver, then press the right button (B on Xbox). This fixes
+    // driving if "forward" on the stick is not forward for the driver.
     controller
         .faceRight()
         .onTrue(
-            Commands.runOnce(
-                    () ->
-                        drive.setPose(
-                            new Pose2d(drive.getPose().getTranslation(), Rotation2d.ZERO)),
-                    drive)
-                .ignoringDisable(true)
-                .withName("ResetGyro"));
+            DriveCommands.resetForward(drive).ignoringDisable(true).withName("Drive_ResetForward"));
 
     // Hold the bumpers to run the roller
     controller.rightBumper().whileTrue(roller.intake());

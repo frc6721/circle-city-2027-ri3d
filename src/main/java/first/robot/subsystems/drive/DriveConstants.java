@@ -164,9 +164,7 @@ public final class DriveConstants {
 
     // The real and simulated P gains use different units. On the robot, PID runs inside the SPARK
     // MAX, which works in motor turns. In simulation it runs in Java, which works in radians.
-
-    // Where there are two numbers, the first is for the real robot and the second is for
-    // simulation.
+    // Where there are two numbers, the first is real and the second is for simulation.
     public static final TunableDouble DRIVE_KS = Tuning.gain("Drive/DriveKs", 0.0);
     public static final TunableDouble DRIVE_KV = Tuning.gain("Drive/DriveKv", KV_ESTIMATE);
     public static final TunableDouble DRIVE_KP = Tuning.gain("Drive/DriveKp", 0.0, 0.05);
