@@ -2,6 +2,8 @@ package first.robot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import first.robot.subsystems.elevator.ElevatorConstants;
 import first.robot.subsystems.roller.RollerConstants.Setpoints;
@@ -145,6 +147,7 @@ class RobotSimTest {
   /** Does what AdvantageScope does in tuning mode: changes a number over the network. */
   @Test
   void rollerSpeedCanBeTunedLive() {
+    assumeTrue(Constants.TUNING_ENABLED); // Skip this test when live tuning is turned off
     double before = Setpoints.INTAKE_RPM.get();
     tuneFromLaptop("Roller/IntakeRpm", 1300.0, () -> Setpoints.INTAKE_RPM.get() == 1300.0);
 
@@ -178,6 +181,7 @@ class RobotSimTest {
 
   @Test
   void badTuningNumbersAreHarmless() {
+    assumeTrue(Constants.TUNING_ENABLED); // Skip this test when live tuning is turned off
     TunableDouble kP = ElevatorConstants.Gains.KP;
     TunableDouble maxVelocity = ElevatorConstants.Gains.MAX_VELOCITY;
     double goodKp = kP.get();
@@ -193,6 +197,27 @@ class RobotSimTest {
     tuneFromLaptop("Elevator/kP", goodKp, () -> kP.get() == goodKp);
     tuneFromLaptop(
         "Elevator/MaxVelocityMetersPerSec", goodVelocity, () -> maxVelocity.get() == goodVelocity);
+  }
+
+  @Test
+  void numbersAreLockedWhenTuningIsOff() {
+    assumeFalse(Constants.TUNING_ENABLED);
+    double before = Setpoints.INTAKE_RPM.get();
+    NetworkTableInstance laptop = NetworkTableInstance.create();
+    laptop.startClient("laptop");
+    laptop.setServer("127.0.0.1", 15810);
+    try {
+      var number = laptop.getDoubleTopic("/Tunables/Roller/IntakeRpm").getEntry(Double.NaN);
+      waitFor(() -> !Double.isNaN(number.get()));
+      number.set(1300.0);
+      for (int i = 0; i < 20; i++) {
+        runFor(Constants.loopPeriodSecs);
+        sleep(10);
+      }
+      assertEquals(before, Setpoints.INTAKE_RPM.get());
+    } finally {
+      laptop.close();
+    }
   }
 
   private static void tuneFromLaptop(String name, double value, BooleanSupplier changed) {
