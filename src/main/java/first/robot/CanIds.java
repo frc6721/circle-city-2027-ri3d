@@ -30,5 +30,16 @@ public final class CanIds {
   public static final int ARM = 12;
   public static final int SLIDE = 13;
 
+  // Only the big dumper robot uses these.
+  // TODO: Set these to match your big dumper motor controllers.
+  public static final int INTAKE_SLIDE = 20;
+  public static final int INTAKE_ROLLER_ONE = 21;
+  public static final int INTAKE_ROLLER_TWO = 22;
+  public static final int HOPPER = 23;
+  public static final int FEEDER_LEFT = 24;
+  public static final int FEEDER_RIGHT = 25;
+  public static final int FLYWHEEL_LEFT = 26;
+  public static final int FLYWHEEL_RIGHT = 27;
+
   private CanIds() {}
 }
