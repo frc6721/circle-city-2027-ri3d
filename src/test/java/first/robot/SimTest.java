@@ -142,4 +142,14 @@ abstract class SimTest {
         .subscribe(Pose2d.ZERO)
         .get();
   }
+
+  /** The red messages a driver would see in AdvantageScope or the dashboard. */
+  static String getErrors() {
+    getNumber("Timestamp"); // Waits for the logger
+    String[] errors =
+        robotTables
+            .getEntry("/AdvantageKit/RealOutputs/Alerts/errors")
+            .getStringArray(new String[] {});
+    return String.join(" | ", errors);
+  }
 }

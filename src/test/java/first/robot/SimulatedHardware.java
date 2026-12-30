@@ -15,6 +15,7 @@ import first.robot.subsystems.hopper.HopperConstants;
 import first.robot.subsystems.intakeroller.IntakeRollerConstants;
 import first.robot.subsystems.intakeslide.IntakeSlideConstants;
 import org.wpilib.hardware.bus.CANPort;
+import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Twist2d;
@@ -156,6 +157,30 @@ final class SimulatedHardware {
   void addEncoderError(int corner, double turns) {
     encoderErrors[corner] = turns;
     connectSteeringEncoder(corner, 1.0);
+  }
+
+  /** Moves time forward for the robot code and this pretend hardware together. */
+  void run(double seconds) {
+    for (double time = 0.0; time < seconds; time += Constants.loopPeriodSecs) {
+      SimTest.runFor(Constants.loopPeriodSecs);
+      update(Constants.loopPeriodSecs);
+    }
+  }
+
+  /**
+   * Turns every wheel both ways. The pretend encoders jump when we first connect them, and this
+   * gives the robot code a chance to see that they are fine now.
+   */
+  void showThatSteeringWorks() {
+    SimTest.setMode(true, RobotMode.TELEOPERATED);
+    double[][] sticks = {{-1.0, 0.0}, {0.0, -1.0}, {-1.0, 0.0}, {0.0, 0.0}};
+    for (double[] stick : sticks) {
+      SimTest.gamepad.setLeftY(stick[0]);
+      SimTest.gamepad.setLeftX(stick[1]);
+      SimTest.gamepad.notifyNewData();
+      run(1.0);
+    }
+    SimTest.setMode(false, RobotMode.TELEOPERATED);
   }
 
   /** Works out how the robot moved in the last loop, and turns the gyro to match. */

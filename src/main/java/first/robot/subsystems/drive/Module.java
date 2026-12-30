@@ -17,8 +17,11 @@ import org.wpilib.system.Timer;
 import org.wpilib.util.Alert;
 
 public class Module {
-  private static final double COMPARE_EVERY_RAD = Math.PI / 4.0;
-  private static final double MAX_DISAGREEMENT_DEGREES = 15.0;
+  // How we check that the two steering encoders agree
+  private static final double SLOW_STEP_RAD = Math.toRadians(2.0); // in one loop
+  private static final double MAX_SLOW_DISAGREEMENT_DEGREES = 15.0;
+  private static final double MAX_DISAGREEMENT_DEGREES = 60.0;
+  private static final double ENOUGH_MOVEMENT_RAD = Math.PI / 4.0;
 
   /** A wheel that moves this much farther than its speed allows must have restarted. */
   private static final double RESTART_JUMP_METERS = 0.25;
@@ -36,6 +39,12 @@ public class Module {
   private Rotation2d comparedPosition = null;
 
   private double comparedMotorPositionRad = 0.0;
+  private boolean comparedWhileSlow = false;
+  private double lastTurnMotorPositionRad = 0.0;
+  private Rotation2d lastTurnPosition = Rotation2d.ZERO;
+
+  /** The biggest recent movement in one loop. It shrinks slowly after the wheel stops. */
+  private double recentTurnStepRad = 0.0;
 
   // The last time the drive encoder changed: what it read, how fast it was going, and when
   private double lastEncoderMeters = 0.0;
@@ -124,22 +133,41 @@ public class Module {
    * turning.
    */
   private void compareSteeringEncoders() {
-    if (comparedPosition == null) {
-      comparedPosition = inputs.turnPosition;
-      comparedMotorPositionRad = inputs.turnMotorPositionRad;
-    }
-    double motorMovedRad = inputs.turnMotorPositionRad - comparedMotorPositionRad;
-    if (Math.abs(motorMovedRad) < COMPARE_EVERY_RAD) {
+    double stepRad = Math.abs(inputs.turnMotorPositionRad - lastTurnMotorPositionRad);
+    lastTurnMotorPositionRad = inputs.turnMotorPositionRad;
+    double moduleStepRad = Math.abs(inputs.turnPosition.minus(lastTurnPosition).getRadians());
+    lastTurnPosition = inputs.turnPosition;
+    recentTurnStepRad = Math.max(Math.max(stepRad, moduleStepRad), 0.7 * recentTurnStepRad);
+    // One reading can be older than the other, so they only match well when the wheel turns slowly
+    boolean slow = recentTurnStepRad < SLOW_STEP_RAD;
+
+    // One very big step means the motor controller just started, not that an encoder is bad
+    if (!inputs.turnConnected || comparedPosition == null || stepRad > Math.PI) {
+      startComparingFromHere(slow);
       return;
     }
+
+    double motorMovedRad = inputs.turnMotorPositionRad - comparedMotorPositionRad;
     Rotation2d moduleMoved = inputs.turnPosition.minus(comparedPosition);
-    double differenceDegrees = moduleMoved.minus(new Rotation2d(motorMovedRad)).getDegrees();
-    // One very big step means the motor controller lost power, not that an encoder is bad
-    if (Math.abs(motorMovedRad) < Math.PI) {
-      encodersDisagreeAlert.set(Math.abs(differenceDegrees) > MAX_DISAGREEMENT_DEGREES);
+    double differenceDegrees =
+        Math.abs(moduleMoved.minus(new Rotation2d(motorMovedRad)).getDegrees());
+    boolean exact = slow && comparedWhileSlow;
+
+    if (differenceDegrees > (exact ? MAX_SLOW_DISAGREEMENT_DEGREES : MAX_DISAGREEMENT_DEGREES)) {
+      encodersDisagreeAlert.set(true);
+      startComparingFromHere(slow);
+    } else if (exact && Math.abs(motorMovedRad) > ENOUGH_MOVEMENT_RAD) {
+      encodersDisagreeAlert.set(false);
+      startComparingFromHere(true);
+    } else if ((slow && !comparedWhileSlow) || Math.abs(motorMovedRad) > Math.PI) {
+      startComparingFromHere(slow);
     }
+  }
+
+  private void startComparingFromHere(boolean slow) {
     comparedPosition = inputs.turnPosition;
     comparedMotorPositionRad = inputs.turnMotorPositionRad;
+    comparedWhileSlow = slow;
   }
 
   /** Runs the module with the specified setpoint velocity. Returns the optimized velocity. */

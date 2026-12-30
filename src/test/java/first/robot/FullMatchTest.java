@@ -1,5 +1,6 @@
 package first.robot;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -35,6 +36,7 @@ class FullMatchTest extends SimTest {
     System.setProperty("useRealGains", "true");
     startRobot(RobotType.BIG_DUMPER, Mode.REAL);
     hardware = new SimulatedHardware();
+    hardware.showThatSteeringWorks();
   }
 
   @Test
@@ -73,6 +75,7 @@ class FullMatchTest extends SimTest {
         double slide = getNumber("IntakeSlide/ExtensionMeters");
         assertTrue(slide > -0.03 && slide < 0.31, "The slide went to " + slide);
         assertFalse(Double.isNaN(getPose().getX()));
+        assertEquals("", getErrors(), "A healthy robot should show no errors");
       }
       setMode(false, RobotMode.TELEOPERATED);
       run(1.0);

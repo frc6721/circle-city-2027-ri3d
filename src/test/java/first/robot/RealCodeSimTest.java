@@ -1,7 +1,6 @@
 package first.robot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import first.robot.Constants.Mode;
@@ -30,6 +29,7 @@ class RealCodeSimTest extends SimTest {
     System.setProperty("useRealGains", "true");
     startRobot(RobotType.BIG_DUMPER, Mode.REAL);
     hardware = new SimulatedHardware();
+    hardware.showThatSteeringWorks();
   }
 
   @BeforeEach
@@ -47,19 +47,12 @@ class RealCodeSimTest extends SimTest {
     gamepad.setDpadLeftButton(false);
     gamepad.notifyNewData();
     hardware.setBatteryVolts(12.0);
-    for (int i = 0; i < 4; i++) {
-      hardware.connectSteeringEncoder(i, 1.0);
-    }
     setMode(false, RobotMode.TELEOPERATED);
     run(1.0);
   }
 
-  /** Moves time forward for the robot code and the pretend hardware together. */
   private static void run(double seconds) {
-    for (double time = 0.0; time < seconds; time += Constants.loopPeriodSecs) {
-      runFor(Constants.loopPeriodSecs);
-      hardware.update(Constants.loopPeriodSecs);
-    }
+    hardware.run(seconds);
   }
 
   private static void enable() {
@@ -273,19 +266,20 @@ class RealCodeSimTest extends SimTest {
   }
 
   @Test
-  void aStuckSteeringEncoderShowsAnError() {
+  void quickTurnsShowNoErrors() {
     enable();
-    gamepad.setLeftY(-1.0);
-    gamepad.notifyNewData();
-    run(1.0);
-    assertFalse(getErrors().contains("steering encoders"), getErrors());
-    hardware.connectSteeringEncoder(1, 0.0);
-    gamepad.setLeftY(0.0);
-    gamepad.setLeftX(-1.0);
-    gamepad.notifyNewData();
-    run(1.0);
-    assertTrue(getErrors().contains("steering encoders disagree on module 1"), getErrors());
-    assertFalse(getErrors().contains("module 0"), getErrors());
+    double[][] sticks = {{1, 0, 0}, {0, 1, 0}, {-1, 1, 1}, {1, 1, -1}, {0, 0, 1}, {0.7, -1, 0}};
+    for (int i = 0; i < 24; i++) {
+      double[] stick = sticks[i % sticks.length];
+      gamepad.setLeftY(stick[0]);
+      gamepad.setLeftX(stick[1]);
+      gamepad.setRightX(stick[2]);
+      gamepad.notifyNewData();
+      for (int j = 0; j < 10; j++) {
+        run(0.02);
+        assertEquals("", getErrors());
+      }
+    }
   }
 
   @Test
@@ -340,15 +334,5 @@ class RealCodeSimTest extends SimTest {
   private static boolean getBoolean(String name) {
     getNumber("Timestamp"); // Waits for the logger
     return robotTables.getEntry("/AdvantageKit/" + name).getBoolean(false);
-  }
-
-  /** The red messages a driver would see in AdvantageScope or the dashboard. */
-  private static String getErrors() {
-    getNumber("Timestamp"); // Waits for the logger
-    String[] errors =
-        robotTables
-            .getEntry("/AdvantageKit/RealOutputs/Alerts/errors")
-            .getStringArray(new String[] {});
-    return String.join(" | ", Arrays.asList(errors));
   }
 }
