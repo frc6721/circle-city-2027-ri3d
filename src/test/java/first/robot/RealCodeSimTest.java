@@ -75,7 +75,7 @@ class RealCodeSimTest extends SimTest {
   }
 
   @Test
-  void stickForwardDrivesForwardWithStraightWheels() {
+  void stickForwardDrivesStraightAcrossTheField() {
     enable();
     pressResetForward();
     Pose2d before = hardware.getTruePose();
@@ -83,9 +83,11 @@ class RealCodeSimTest extends SimTest {
     gamepad.notifyNewData();
     run(3.0);
     for (int i = 0; i < 4; i++) {
-      // A wheel that points backward and spins backward also drives forward
-      double tilt = Math.abs(hardware.getTrueWheelAngle(i).getSin());
-      assertEquals(0.0, tilt, 0.03, "Wheel " + i + " should be straight");
+      // A fast start can turn the robot a little. Then the wheels turn the other way to make up for
+      // it. A wheel that points backward and spins backward also drives forward.
+      Rotation2d robotTurned = hardware.getTruePose().getRotation().minus(before.getRotation());
+      double tilt = Math.abs(hardware.getTrueWheelAngle(i).plus(robotTurned).getSin());
+      assertEquals(0.0, tilt, 0.03, "Wheel " + i + " should point across the field");
     }
     Pose2d moved = hardware.getTruePose().relativeTo(before);
     assertTrue(moved.getX() > 1.5, "Should drive forward, not " + moved);
