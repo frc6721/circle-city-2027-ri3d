@@ -268,7 +268,7 @@ VS Code loads both files, so keeping this one tiny avoids paying for the same te
 | 5 | ✅ Elevator, then arm | Jan 5 | Both reach a target in simulation |
 | 6 | ✅ Three example autos | Jan 6 | All three run in simulation |
 | 7 | ✅ Linear slide | Jan 7 | It reaches a target in simulation |
-| | ✅ Rest of README | Jan 7 | Every README step works |
+| | Rest of README: the competition and "get help" steps are left | Jan 7 | Every README step works |
 | | **✂️ Cut line: stop adding features on January 7** | | |
 | 8 | Vision with PhotonVision | If time allows | Simulated tags correct the robot's position |
 | 9 | Camera on Systemcore | If time allows | It reports a measured spot correctly |
