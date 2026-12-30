@@ -1,6 +1,6 @@
 # Test plan for December 31, 2026
 
-For Team 6721's 2026 competition robot, after it gets a Systemcore. Use the `robot-2026` branch.
+For Team 6721's 2026 competition robot, after it gets a **Production** Systemcore. Use the `robot-2026` branch.
 
 **Go in order. If a step fails, stop and fix it before the next one.** This code has only been tested in simulation.
 
@@ -36,7 +36,8 @@ Install these tonight, while you have good internet:
 - [ ] [FIRST Driver Station v2027.1.0-beta](https://github.com/wpilibsuite/FirstDriverStation-Public). The old NI one does not work.
 - [ ] [REV Hardware Client 2](https://docs.revrobotics.com/rev-hardware-client-2), and download SPARK firmware **27.0.1**
 - [ ] [Phoenix Tuner X Preview](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/CTR-Phoenix.md), for the Pigeon
-- [ ] The newest 2027.1 [Systemcore image](https://github.com/LimelightVision/systemcore-os-public/releases). Get the Alpha file for an Alpha unit, or the Beta file for a Beta or Production unit.
+- [ ] [Systemcore image 2027.1.0, release 271](https://github.com/LimelightVision/systemcore-os-public/releases/tag/limelightosr-2027.1.0-beta-release-271). Production units use the files with **beta** in the name. Get `limelightsystemcorebeta-limelightosr-2027.1.0-beta-release.llupdate` (about 760 MB). The newer 2027.1.1 and 2027.1.2 are marked as test versions, so skip them.
+- [ ] In case the update fails: [Limelight Hardware Manager](https://github.com/wpilibsuite/SystemcoreTesting#tooling), and `limelightsystemcorebetacm5-limelightosr-2027.1.0-beta-release.zip` from the same page (about 860 MB)
 - [ ] Open the `robot-2026` folder in WPILib VS Code and build it once
 
 ---
@@ -47,10 +48,11 @@ Install these tonight, while you have good internet:
 
 This changes the wiring and the firmware (the software inside each motor controller).
 
-- [ ] Team 6721 said yes to both.
-- [ ] Ask them: was the last code on this robot from their `iri` branch? Was anything rewired or taken apart since?
+- [x] Team 6721 said yes (December 30).
+- [x] The last code on this robot was their `iri` branch (December 30).
+- [ ] Ask them: was anything rewired or taken apart since that code last ran?
 
-**Stop if** nobody can say yes.
+**If something changed:** write down what, and check that part extra carefully in Parts 2 to 4.
 
 Result: ______
 
@@ -73,8 +75,9 @@ Main breaker off and battery **unplugged**.
 
 - [ ] Take out the roboRIO. It must not stay on the CAN wires.
 - [ ] Mount the Systemcore away from metal chips and moving parts.
-- [ ] **Power:** connect it straight to the power board with 18 AWG wire. **Never through a VRM or other regulator.** On an Alpha unit, use only one of its two power inputs.
-- [ ] **Fuse:** the datasheet says it draws up to 5.2 A. We found no official fuse size, so have a mentor pick one.
+- [ ] **Power:** use the 4-pin port named **PWR/BRIDGE**, wired straight to the power board. **Never through a VRM or other regulator.** Pin 3 is +. Pin 4 is −. Check both with a multimeter before you plug it in.
+- [ ] That plug also has two CAN pins (1 and 2). They go to a **different** bus, S0. Leave them empty.
+- [ ] **Fuse:** the datasheet says it draws up to 5.2 A. We found no official fuse size, so have a mentor pick one. Tell them the wire size: 18 AWG is recommended, but some units came with thinner 20 AWG cables.
 - [ ] **CAN:** plug the robot's CAN wires into the port named **CAN_S2**. Yellow goes to H. Green goes to L.
 - [ ] The other end of the CAN wires still ends at the power board, with its termination switch or jumper **on**. Systemcore has its own terminator built in.
 - [ ] **Signal light:** connect it to the RSL port, and check + and −.
@@ -93,11 +96,11 @@ Blocks under the robot first, all wheels off the ground.
 
 - [ ] Plug in the battery and turn on the breaker. The PWR light should be solid green.
 - [ ] Connect the laptop by USB-C and open `http://robot.local`.
-- [ ] Update to the 2027.1 image from the **Configure & Update** page.
+- [ ] Open the **Configure & Update** page. If the image isn't already 2027.1, update it with the `.llupdate` file. Keep everything when it asks what to save.
 - [ ] Set the team number to **6721**.
-- [ ] Put the USB stick in. If no logs show up later, try a different port. USB 3 sticks are unreliable on Alpha and Beta units.
+- [ ] Put the USB stick in. If no logs show up later, try a different port.
 
-**If it goes wrong:** use the [backup way to install the image](https://github.com/wpilibsuite/SystemcoreTesting#flashing-os-updates-with-flash-mode-backupbefore-image-12).
+**If it goes wrong:** use the [backup way to install the image](https://github.com/wpilibsuite/SystemcoreTesting#flashing-os-updates-with-flash-mode-backupbefore-image-12). Turn the power off, connect USB-C, then hold the **CONF** button while you turn the power on.
 
 Result: ______
 
@@ -191,7 +194,7 @@ Then use the straight bar to point all four wheels straight ahead, and spin each
 - [ ] `DrivePositionRad` goes up.
 - [ ] `TurnPosition` is within **0.05** (3 degrees) of 0. Write each one: 0 ____ 1 ____ 2 ____ 3 ____
 
-**Check front right (1) most carefully.** Team 6721's two branches have different offsets for it.
+**Check front right (1) most carefully.** Team 6721's two branches have different offsets for it. We use the one from `iri`, the last code on the robot.
 
 **If it goes wrong:**
 - Another module's numbers change: two IDs are swapped.

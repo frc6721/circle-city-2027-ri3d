@@ -16,9 +16,10 @@ Written December 30, 2026, for the `robot-2026` branch.
 
 **What you must decide or bring:**
 
-- Team 6721's OK to change their wiring and firmware
-- Which Systemcore you have: Alpha, Beta or Production. The software to install is different.
+- Ask Team 6721 if anything was rewired or taken apart since their code last ran.
 - A fuse size for the Systemcore, chosen by a mentor. We found no official one.
+
+**Already answered (December 30):** Team 6721 said yes to changing the wiring and firmware. The last code on the robot was `iri`. The Systemcore is a **Production** unit.
 
 ## What each label means
 
@@ -55,7 +56,7 @@ Every line here is **Needs the robot**.
 |---|---|---|
 | Every ID is on the right device | We only read their code | [2](test-plan.md#part-2-powered-but-disabled) |
 | Every motor turns the right way, and pairs don't fight | Simulation uses the same settings as the code, so a mistake would look fine | [4](test-plan.md#part-4-one-motor-at-a-time) |
-| The four steering offsets | They change if a module is taken apart. Their branches disagree about front right. | [3.1](test-plan.md#31-wheels-by-hand) |
+| The four steering offsets | They change if a module is taken apart. Their branches disagree about front right. We use `iri`, the last code on the robot. | [3.1](test-plan.md#31-wheels-by-hand) |
 | Wheel spacing is 20.75 by 26 in | [Notes in their code](https://github.com/frc6721/RebuiltCode2026/blob/e82508c/src/main/java/frc/robot/Constants.java#L106) describe a 26 inch square frame, which doesn't clearly agree | [1](test-plan.md#part-1-before-power) |
 | Wheel size | Wheels wear down | [7.2](test-plan.md#72-distance) |
 | The Pigeon is mounted flat, right side up | Their code uses the default mounting, and so does ours | [3.2](test-plan.md#32-gyro-and-mechanisms-by-hand) |
@@ -70,7 +71,7 @@ Every line here is **Unknown**.
 
 | Question | What would settle it |
 |---|---|
-| Is `iri` the last code that ran on this robot? | Ask Team 6721 |
+| Was anything rewired or taken apart since `iri` last ran? | Ask Team 6721 |
 | Does 2026 robot code run on SPARKs with 27.0.1 firmware? | We found no official answer. The [way back](test-plan.md#put-it-back-the-way-it-was) reinstalls the old firmware, so you don't need to know. |
 | Does updating a SPARK keep its encoder's zero offset? | REV's [list of saved settings](https://docs.revrobotics.com/brushless/spark-max/parameters.md) doesn't mention it. Compare steps 0.2 and 0.5. |
 | Steering gear ratio: 155/7 or 150/7? | Their code says 155/7. [SDS's old code](https://github.com/SwerveDriveSpecialties/Do-not-use-swerve-lib-2022-unmaintained/blob/develop/src/main/java/com/swervedrivespecialties/swervelib/SdsModuleConfigurations.java) says 150/7. Count motor turns for one wheel turn. It does not change how the real robot steers. |
@@ -242,7 +243,7 @@ Use these together. The source is WPILib's [Systemcore testing page](https://git
 | What | Version |
 |---|---|
 | WPILib | [`2027.1-1.0-beta`](https://github.com/wpilibsuite/allwpilib/releases/tag/v2027.1-1.0-beta) |
-| Systemcore image | [`2027.1.x`](https://github.com/LimelightVision/systemcore-os-public/releases) |
+| Systemcore image | [`2027.1.0`, release 271](https://github.com/LimelightVision/systemcore-os-public/releases/tag/limelightosr-2027.1.0-beta-release-271). Production units use the beta files. |
 | Driver Station | [FIRST Driver Station `v2027.1.0-beta`](https://github.com/wpilibsuite/FirstDriverStation-Public). The NI one does **not** work. |
 | REVLib | [`2027.0.0-beta-1`](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/REV.md) |
 | SPARK MAX and Flex firmware | [`27.0.1`](https://github.com/wpilibsuite/SystemcoreTesting/blob/main/REV.md) |
@@ -254,7 +255,7 @@ Their code used REVLib 2026.0.5 and Phoenix 6 26.2.0, so its firmware is probabl
 
 ## Risks that are left
 
-1. **It is all beta software.** WPILib lists [known problems](https://github.com/wpilibsuite/SystemcoreTesting#known-issues), including storage that can get stuck on some Systemcore units. Keep a copy of your logs.
+1. **It is all beta software.** WPILib lists [known problems](https://github.com/wpilibsuite/SystemcoreTesting#known-issues). The storage and USB 3 problems on that list don't affect Production units. Still keep a copy of your logs.
 2. **A motor could turn the wrong way.** Do Part 4 before anything else moves.
 3. **The slide only knows how far it has moved.** Push it all the way in before every power on.
 4. **The shooter feeds even if it isn't ready,** after 4 seconds, or 2 when slow mode is off. Keep people behind the intake side.
