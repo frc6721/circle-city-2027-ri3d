@@ -30,7 +30,9 @@ public final class Tuning {
   /** Saves which gains we use in the log, so replaying a simulator log uses simulator gains. */
   private static boolean findOutIfUsingSimGains() {
     TuningInputsAutoLogged inputs = new TuningInputsAutoLogged();
-    inputs.usingSimGains = Constants.currentMode == Constants.Mode.SIM;
+    // The hardware tests turn on "useRealGains", because they simulate the real motor controllers
+    inputs.usingSimGains =
+        Constants.currentMode == Constants.Mode.SIM && !Boolean.getBoolean("useRealGains");
     Logger.processInputs("Tuning", inputs); // During replay, this reads the answer from the log
     return inputs.usingSimGains;
   }

@@ -53,7 +53,12 @@ public class BigDumperContainer {
   private final CommandGamepad controller = new CommandGamepad(0);
 
   public BigDumperContainer() {
-    switch (Constants.currentMode) {
+    this(Constants.currentMode);
+  }
+
+  /** The tests use this to run the code for the real motors against simulated ones. */
+  BigDumperContainer(Constants.Mode mode) {
+    switch (mode) {
       case REAL:
         // Real robot: talk to the motors and sensors
         drive =

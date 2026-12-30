@@ -39,8 +39,15 @@ public class Robot extends LoggedRobot {
     this(Constants.ROBOT);
   }
 
-  /** The tests use this to try both robots. */
   Robot(RobotType robotType) {
+    this(robotType, Constants.currentMode);
+  }
+
+  /**
+   * The tests use this to try both robots. They can also ask for the big dumper's real motor code
+   * and connect it to simulated motors.
+   */
+  Robot(RobotType robotType, Constants.Mode hardwareMode) {
     super(Constants.loopPeriodSecs);
 
     // Record metadata
@@ -119,7 +126,7 @@ public class Robot extends LoggedRobot {
     selectedAuto =
         switch (robotType) {
           case STARTER -> new RobotContainer()::getAutonomousCommand;
-          case BIG_DUMPER -> new BigDumperContainer()::getAutonomousCommand;
+          case BIG_DUMPER -> new BigDumperContainer(hardwareMode)::getAutonomousCommand;
         };
   }
 

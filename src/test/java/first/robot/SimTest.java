@@ -21,12 +21,17 @@ abstract class SimTest {
   static GamepadSim gamepad;
 
   static void startRobot(RobotType robotType) {
+    startRobot(robotType, Constants.Mode.SIM);
+  }
+
+  static void startRobot(RobotType robotType, Constants.Mode hardwareMode) {
     HAL.initialize();
     gamepad = new GamepadSim(0);
     SimHooks.pauseTiming(); // Time only moves when we call runFor
     robotTables.startServer("", "127.0.0.1", "", 15810);
 
-    Thread robotThread = new Thread(() -> new Robot(robotType).startCompetition(), "Robot");
+    Thread robotThread =
+        new Thread(() -> new Robot(robotType, hardwareMode).startCompetition(), "Robot");
     robotThread.setDaemon(true);
     robotThread.setUncaughtExceptionHandler((thread, error) -> crash.set(error));
     robotThread.start();
