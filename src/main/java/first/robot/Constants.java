@@ -11,6 +11,12 @@ import org.wpilib.framework.RobotBase;
 
 /** Settings for the whole robot. Settings for one mechanism live in that mechanism's folder. */
 public final class Constants {
+  /**
+   * Which robot this code runs. Check this before you deploy, because each robot uses different
+   * motors.
+   */
+  public static final RobotType ROBOT = RobotType.STARTER;
+
   /** What to do when the code runs on a laptop: simulate the robot, or replay a log file. */
   public static final Mode simMode = Mode.SIM;
 
@@ -24,6 +30,14 @@ public final class Constants {
    * AdvantageScope. Set this to false before a competition, so nobody changes one by accident.
    */
   public static final boolean TUNING_ENABLED = true;
+
+  public static enum RobotType {
+    /** The four example mechanisms: roller, elevator, arm and slide. See RobotContainer. */
+    STARTER,
+
+    /** A complete example robot that shoots balls. See BigDumperContainer. */
+    BIG_DUMPER
+  }
 
   public static enum Mode {
     /** Running on a real robot. */

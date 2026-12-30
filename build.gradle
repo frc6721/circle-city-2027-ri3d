@@ -94,6 +94,8 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // Each test class starts its own robot, so each one needs a fresh copy of Java
+    forkEvery = 1
     systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 }
 

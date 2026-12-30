@@ -5,50 +5,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import first.robot.Constants.RobotType;
 import first.robot.subsystems.elevator.ElevatorConstants;
 import first.robot.subsystems.roller.RollerConstants.Setpoints;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.wpilib.hardware.hal.AllianceStationID;
-import org.wpilib.hardware.hal.HAL;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.simulation.DriverStationSim;
-import org.wpilib.simulation.GamepadSim;
-import org.wpilib.simulation.SimHooks;
 import org.wpilib.tunable.TunableDouble;
 
 /**
- * Starts the whole robot in simulation, presses buttons, and checks what happens.
+ * Starts the whole starter robot in simulation, presses buttons, and checks what happens.
  *
  * <p>This runs every time you build, on your laptop and on GitHub. If it fails, your last change
  * broke something, even if the code still compiles.
  */
-class RobotSimTest {
-  private static final NetworkTableInstance robotTables = NetworkTableInstance.getDefault();
-  private static final AtomicReference<Throwable> crash = new AtomicReference<>();
-  private static GamepadSim gamepad;
-
+class RobotSimTest extends SimTest {
   @BeforeAll
-  static void startRobot() {
-    HAL.initialize();
-    gamepad = new GamepadSim(0);
-    SimHooks.pauseTiming(); // Time only moves when we call runFor
-    robotTables.startServer("", "127.0.0.1", "", 15810);
-
-    Thread robotThread = new Thread(() -> new Robot().startCompetition(), "Robot");
-    robotThread.setDaemon(true);
-    robotThread.setUncaughtExceptionHandler((thread, error) -> crash.set(error));
-    robotThread.start();
-    while (!SimHooks.getProgramStarted()) {
-      checkForCrash();
-      sleep(10);
-    }
-    DriverStationSim.setDsAttached(true);
+  static void startStarterRobot() {
+    startRobot(RobotType.STARTER);
   }
 
   @BeforeEach
@@ -218,81 +197,5 @@ class RobotSimTest {
     } finally {
       laptop.close();
     }
-  }
-
-  private static void tuneFromLaptop(String name, double value, BooleanSupplier changed) {
-    NetworkTableInstance laptop = NetworkTableInstance.create();
-    laptop.startClient("laptop");
-    laptop.setServer("127.0.0.1", 15810);
-    try {
-      var number = laptop.getDoubleTopic("/Tunables/" + name).getEntry(Double.NaN);
-      waitFor(() -> !Double.isNaN(number.get()));
-      number.set(value);
-      waitFor(changed);
-      assertTrue(changed.getAsBoolean(), name + " did not change to " + value);
-    } finally {
-      laptop.close();
-    }
-  }
-
-  private static void setMode(boolean enabled, RobotMode mode) {
-    DriverStationSim.setRobotMode(mode);
-    DriverStationSim.setEnabled(enabled);
-    DriverStationSim.notifyNewData();
-  }
-
-  private static void selectAuto(String name) {
-    for (var option : DriverStationSim.getOpModeOptions()) {
-      if (option.name.equals(name)) {
-        DriverStationSim.setOpMode(option.id);
-        setMode(true, RobotMode.AUTONOMOUS);
-        return;
-      }
-    }
-    throw new AssertionError("No auto is named " + name);
-  }
-
-  /** Moves simulated time forward, one robot loop at a time. */
-  private static void runFor(double seconds) {
-    for (double time = 0.0; time < seconds; time += Constants.loopPeriodSecs) {
-      checkForCrash();
-      SimHooks.stepTiming(Constants.loopPeriodSecs);
-    }
-  }
-
-  private static void checkForCrash() {
-    if (crash.get() != null) {
-      throw new AssertionError("The robot code crashed", crash.get());
-    }
-  }
-
-  /** Keeps the robot running until something happens, for up to five real seconds. */
-  private static void waitFor(BooleanSupplier condition) {
-    long deadline = System.nanoTime() + 5_000_000_000L;
-    while (!condition.getAsBoolean() && System.nanoTime() < deadline) {
-      runFor(Constants.loopPeriodSecs);
-      sleep(5);
-    }
-  }
-
-  private static void sleep(long milliseconds) {
-    try {
-      Thread.sleep(milliseconds);
-    } catch (InterruptedException e) {
-      throw new AssertionError(e);
-    }
-  }
-
-  private static double getNumber(String name) {
-    sleep(200); // The logger runs in the background, so give it time to publish
-    return robotTables.getEntry("/AdvantageKit/" + name).getDouble(Double.NaN);
-  }
-
-  private static Pose2d getPose() {
-    sleep(200); // The logger runs in the background, so give it time to publish
-    return robotTables
-        .getStructTopic("/AdvantageKit/RealOutputs/Odometry/Robot", Pose2d.struct)
-        .subscribe(Pose2d.ZERO)
-        .get();
   }
 }

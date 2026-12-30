@@ -8,9 +8,11 @@
 package first.robot;
 
 import com.revrobotics.util.StatusLogger;
+import first.robot.Constants.RobotType;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -29,9 +31,16 @@ import org.wpilib.command2.CommandScheduler;
  */
 public class Robot extends LoggedRobot {
   private Command autonomousCommand;
-  private RobotContainer robotContainer;
+
+  /** Gets the auto picked in the Driver Station. */
+  private final Supplier<Command> selectedAuto;
 
   public Robot() {
+    this(Constants.ROBOT);
+  }
+
+  /** The tests use this to try both robots. */
+  Robot(RobotType robotType) {
     super(Constants.loopPeriodSecs);
 
     // Record metadata
@@ -48,6 +57,7 @@ public class Robot extends LoggedRobot {
           default -> "Unknown";
         });
 
+    Logger.recordMetadata("Robot", robotType.toString());
     Logger.recordMetadata("TuningEnabled", Boolean.toString(Constants.TUNING_ENABLED));
 
     // Set up data receivers & replay source
@@ -105,9 +115,12 @@ public class Robot extends LoggedRobot {
     CommandScheduler.getInstance()
         .onCommandInterrupt((Command command) -> logCommandFunction.accept(command, false));
 
-    // Instantiate our RobotContainer. This will perform all our button bindings,
-    // and publish our autonomous OpMode options to the Driver Station.
-    robotContainer = new RobotContainer();
+    // Create the subsystems, button bindings and autos for the robot we picked in Constants
+    selectedAuto =
+        switch (robotType) {
+          case STARTER -> new RobotContainer()::getAutonomousCommand;
+          case BIG_DUMPER -> new BigDumperContainer()::getAutonomousCommand;
+        };
   }
 
   /** This function is called periodically during all modes. */
@@ -132,7 +145,7 @@ public class Robot extends LoggedRobot {
   /** This autonomous runs the autonomous command selected by your {@link RobotContainer} class. */
   @Override
   public void autonomousStart() {
-    autonomousCommand = robotContainer.getAutonomousCommand();
+    autonomousCommand = selectedAuto.get();
 
     // schedule the autonomous command (example)
     if (autonomousCommand != null) {
