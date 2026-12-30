@@ -4,6 +4,7 @@ import first.robot.subsystems.intakeslide.IntakeSlideConstants.Gains;
 import first.robot.subsystems.intakeslide.IntakeSlideConstants.Physical;
 import first.robot.subsystems.intakeslide.IntakeSlideConstants.Setpoints;
 import first.robot.util.Tuning;
+import java.util.OptionalDouble;
 import java.util.function.DoubleSupplier;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
@@ -37,7 +38,9 @@ public class IntakeSlide extends SubsystemBase {
           Alert.Level.HIGH);
   private double goalMeters = 0.0;
   private boolean wasMoving = false;
-  private boolean squeezing = false;
+
+  /** When this has a value, the motor gets this voltage and there is no goal. */
+  private OptionalDouble steadyVolts = OptionalDouble.empty();
 
   public IntakeSlide(IntakeSlideIO io) {
     this.io = io;
@@ -59,15 +62,15 @@ public class IntakeSlide extends SubsystemBase {
     feedforward.setKv(Gains.KV.get());
 
     boolean canMove = RobotState.isEnabled() && inputs.connected && inputs.positionKnown;
-    if (!canMove || !wasMoving || squeezing) {
+    if (!canMove || !wasMoving || steadyVolts.isPresent()) {
       // Start from where we really are, so it never jumps toward an old goal
       goalMeters = inputs.extensionMeters;
       pid.reset(inputs.extensionMeters);
     }
     wasMoving = canMove;
 
-    if (canMove && squeezing) {
-      io.setVoltage(-Setpoints.SQUEEZE_VOLTS.get());
+    if (canMove && steadyVolts.isPresent()) {
+      io.setVoltage(steadyVolts.getAsDouble());
     } else if (canMove) {
       // Feedforward guesses the voltage. PID fixes whatever the guess got wrong.
       double pidVolts = pid.calculate(inputs.extensionMeters, goalMeters);
@@ -116,8 +119,16 @@ public class IntakeSlide extends SubsystemBase {
    * against balls that are in the way. When the command ends, the intake stays where it is.
    */
   public Command squeezeIn() {
-    return run(() -> squeezing = true)
-        .finallyDo(() -> squeezing = false)
-        .withName("IntakeSlide_SqueezeIn");
+    return runAtVolts(() -> -Setpoints.SQUEEZE_VOLTS.get()).withName("IntakeSlide_SqueezeIn");
+  }
+
+  /** Moves very slowly at a steady voltage, to check which way the motor turns. */
+  public Command checkMotor(double volts) {
+    return runAtVolts(() -> volts).withName("IntakeSlide_CheckMotor");
+  }
+
+  private Command runAtVolts(DoubleSupplier volts) {
+    return run(() -> steadyVolts = OptionalDouble.of(volts.getAsDouble()))
+        .finallyDo(() -> steadyVolts = OptionalDouble.empty());
   }
 }

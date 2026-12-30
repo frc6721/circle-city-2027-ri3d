@@ -81,4 +81,11 @@ public class Flywheel extends SubsystemBase {
   public Command stop() {
     return run(this::stopMotor).withName("Flywheel_Stop");
   }
+
+  /** Turns very slowly at a steady voltage, to check which way the motors turn. */
+  public Command checkMotor(double volts) {
+    return run(() -> io.setVoltage(volts))
+        .finallyDo(this::stopMotor)
+        .withName("Flywheel_CheckMotor");
+  }
 }

@@ -194,6 +194,27 @@ public class Drive extends SubsystemBase {
     }
   }
 
+  /** Runs only one drive motor at a steady voltage, to check which way it turns. */
+  public Command checkDriveMotor(int moduleIndex, double volts) {
+    return checkModule(moduleIndex, volts, 0.0).withName("Drive_CheckDriveMotor");
+  }
+
+  /** Runs only one steering motor at a steady voltage, to check which way it turns. */
+  public Command checkTurnMotor(int moduleIndex, double volts) {
+    return checkModule(moduleIndex, 0.0, volts).withName("Drive_CheckTurnMotor");
+  }
+
+  private Command checkModule(int moduleIndex, double driveVolts, double turnVolts) {
+    return runEnd(
+        () -> {
+          for (int i = 0; i < 4; i++) {
+            boolean checking = i == moduleIndex;
+            modules[i].runVolts(checking ? driveVolts : 0.0, checking ? turnVolts : 0.0);
+          }
+        },
+        () -> modules[moduleIndex].stop());
+  }
+
   /** Stops the drive. */
   public void stop() {
     runVelocity(new ChassisVelocities());

@@ -206,6 +206,34 @@ class RealCodeSimTest extends SimTest {
   }
 
   @Test
+  void eachMotorCheckTurnsOnlyItsOwnMotors() {
+    int checks = 0;
+    for (var option : DriverStationSim.getOpModeOptions()) {
+      if (!option.group.equals("Motor Check")) {
+        continue;
+      }
+      checks++;
+      letGoOfEverything();
+      setMode(false, RobotMode.AUTONOMOUS);
+      run(0.1);
+      selectAuto(option.name);
+      run(0.4);
+      // The name starts with "Motor 8 " or "Motors 9+10 "
+      var expected = Arrays.asList(option.name.split(" ")[1].split("\\+"));
+      for (int id = 1; id <= 21; id++) {
+        if (id >= 15 && id <= 19) {
+          continue; // There are no motors with these IDs
+        }
+        double volts = expected.contains(Integer.toString(id)) ? 1.0 : 0.0;
+        assertEquals(volts, motorVolts(id), 0.1, option.name + ", motor " + id);
+      }
+      run(2.0);
+      assertStopped();
+    }
+    assertEquals(13, checks);
+  }
+
+  @Test
   void bothAutosWorkForBothAlliances() {
     for (var station :
         new AllianceStationID[] {AllianceStationID.BLUE_1, AllianceStationID.RED_1}) {

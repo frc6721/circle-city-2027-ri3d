@@ -110,6 +110,7 @@ public class BigDumperContainer {
 
     commands = new BigDumperCommands(drive, intakeSlide, intakeRoller, hopper, feeder, flywheel);
     autos = new BigDumperAutos(drive, commands);
+    autos.addMotorChecks(intakeSlide, intakeRoller, hopper, feeder, flywheel);
     new BigDumperView(drive, intakeSlide, flywheel);
     configureButtonBindings();
   }

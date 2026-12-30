@@ -162,6 +162,12 @@ public class Module {
     io.setTurnPosition(Rotation2d.ZERO);
   }
 
+  /** Sends a steady voltage to each motor. Only use this to check which way they turn. */
+  public void runVolts(double driveVolts, double turnVolts) {
+    io.setDriveOpenLoop(driveVolts);
+    io.setTurnOpenLoop(turnVolts);
+  }
+
   /** Disables all outputs to motors. */
   public void stop() {
     io.setDriveOpenLoop(0.0);

@@ -2,6 +2,11 @@ package first.robot.autos;
 
 import first.robot.commands.BigDumperCommands;
 import first.robot.subsystems.drive.Drive;
+import first.robot.subsystems.feeder.Feeder;
+import first.robot.subsystems.flywheel.Flywheel;
+import first.robot.subsystems.hopper.Hopper;
+import first.robot.subsystems.intakeroller.IntakeRoller;
+import first.robot.subsystems.intakeslide.IntakeSlide;
 import first.robot.util.Hub;
 import first.robot.util.OpModeChooser;
 import java.util.Set;
@@ -36,6 +41,16 @@ public class BigDumperAutos {
     chooser.addDefault("Do Nothing", Commands.none().withName("DoNothing"));
     chooser.add("Shoot", shoot());
     chooser.add("Shoot Collect Shoot", shootCollectShoot());
+  }
+
+  /** Adds choices that turn one motor at a time. */
+  public void addMotorChecks(
+      IntakeSlide intakeSlide,
+      IntakeRoller intakeRoller,
+      Hopper hopper,
+      Feeder feeder,
+      Flywheel flywheel) {
+    MotorChecks.addTo(chooser, drive, intakeSlide, intakeRoller, hopper, feeder, flywheel);
   }
 
   /** The auto picked in the Driver Station. */
