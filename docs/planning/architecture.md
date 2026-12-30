@@ -214,9 +214,12 @@ Steps 1 to 4 need no robot. Teams that already have a working drivetrain can ski
 | `docs/how-the-code-works.md` | The IO pattern, explained using the roller |
 | `docs/swerve-setup.md` | Thrifty Swerve Narrow, NEO, Pulsar and encoder notes, in setup order |
 | `docs/adding-a-mechanism.md` | Copy, rename, test in simulation, then tune |
+| `docs/tuning.md` | Changing numbers live, what each gain does, and the order to tune them |
 | `docs/competition-checklist.md` | What to check before a match and before an event |
 | `docs/using-ai-to-learn.md` | Free and cheap tools, and how to use them without skipping the learning |
 | `docs/lessons-learned.md` | Dated notes: what we tried, what happened, what we would do next time |
+
+The last three pages in this table are not written yet.
 
 **We link to** installation, Java basics, command basics, PID tuning, PhotonVision setup and AdvantageScope. The best page for each is listed in [research.md](research.md#4-best-documentation-for-each-topic).
 
@@ -251,7 +254,7 @@ VS Code loads both files, so keeping this one tiny avoids paying for the same te
 
 ## Build order
 
-✅ = done in simulation. The GitHub build check is set up, but it has not run because the code has not been pushed. Kickoff is January 9, 2027 at 12:00 pm ET.
+✅ = done, and tested in simulation. The README steps still need a new student to try them. The GitHub build check is set up, but it has not run because the code has not been pushed. Kickoff is January 9, 2027 at 12:00 pm ET.
 
 ### Code: no hardware needed
 
@@ -261,11 +264,11 @@ VS Code loads both files, so keeping this one tiny avoids paying for the same te
 | 2 | ✅ Roller, with all five files | Dec 31 | It spins in simulation |
 | 3 | ✅ Swerve port, without PathPlanner | Jan 2 | You can drive it in simulation |
 | | **⭐ Smallest useful version** | | **A team could start from this** |
-| 4 | README steps 1 to 5, AI files, license | Jan 3 | A new student can follow it alone |
+| 4 | ✅ README steps 1 to 5, AI files, license | Jan 3 | A new student can follow it alone |
 | 5 | ✅ Elevator, then arm | Jan 5 | Both reach a target in simulation |
 | 6 | ✅ Three example autos | Jan 6 | All three run in simulation |
 | 7 | ✅ Linear slide | Jan 7 | It reaches a target in simulation |
-| | Rest of README | Jan 7 | Every README step works |
+| | ✅ Rest of README | Jan 7 | Every README step works |
 | | **✂️ Cut line: stop adding features on January 7** | | |
 | 8 | Vision with PhotonVision | If time allows | Simulated tags correct the robot's position |
 | 9 | Camera on Systemcore | If time allows | It reports a measured spot correctly |
@@ -307,7 +310,7 @@ VS Code loads both files, so keeping this one tiny avoids paying for the same te
 
 | Question | Decision |
 |---|---|
-| AdvantageKit outside the drivetrain | Yes, for every mechanism, for now. This reverses last year's advice, so the README should say why. We may later make a simpler branch that only uses it for the drivetrain. |
+| AdvantageKit outside the drivetrain | Yes, for every mechanism, for now. This reverses last year's advice, and the README says why. We may later make a simpler branch that only uses it for the drivetrain. |
 | Main focus | Logging and live tuning |
 | PathPlanner | Left out for now |
 | Pulsar on a SPARK MAX | Use it, with no separate bench test. We can get help from ThriftyBot. |
