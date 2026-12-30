@@ -8,7 +8,7 @@ It is based on [Team 6721's robot](https://github.com/frc6721/RebuiltCode2026) f
 
 ## 1. Try it
 
-1. In [`Constants.java`](../src/main/java/first/robot/Constants.java), change `RobotType.STARTER` to `RobotType.BIG_DUMPER`.
+1. In [`Constants.java`](../src/main/java/first/robot/Constants.java), check that `ROBOT` is `RobotType.BIG_DUMPER`. This branch already sets it.
 2. Simulate the robot, as in [step 2 of the README](../README.md#2-drive-it-in-simulation).
 3. Press **X**. This tells the robot it is touching our hub.
 4. Hold **S** for about half a second to drive away from the hub.
@@ -31,7 +31,9 @@ It is based on [Team 6721's robot](https://github.com/frc6721/RebuiltCode2026) f
 | X | Tell the robot it is touching our hub | D-pad down |
 | C | Reset which way is forward | D-pad left |
 
-There are also two autos: **Shoot** and **Shoot Collect Shoot**. Both start with the back of the robot touching the middle of our side of the hub.
+There are also autos named **Motor Check**. Each turns one motor slowly, and is only for a robot on blocks.
+
+There are two autos for matches: **Shoot** and **Shoot Collect Shoot**. They both start with the back of the robot touching the middle of our side of the hub.
 
 ## 2. See it in 3D
 
@@ -75,7 +77,7 @@ Open `BigDumperCommands.java` and find `aimAndShoot`. It starts four things at t
 
 1. **Aim.** The robot turns until its back, where the shooter is, points at the hub. You can still drive with the left stick.
 2. **Spin up.** The flywheel speeds up. Farther shots need more speed.
-3. **Feed.** The feeder and hopper wait until the flywheel is fast enough and the robot is aimed. After 2 seconds they feed anyway, so one bad sensor can't stop you from scoring.
+3. **Feed.** The feeder and hopper wait until the flywheel is fast enough and the robot is aimed. After 2 seconds (4 while `SLOW_FOR_FIRST_TESTS` is on) they feed anyway, so one bad sensor can't stop you from scoring.
 4. **Squeeze.** After 1.5 seconds, the intake gently pushes in to move the last balls toward the feeder.
 
 The robot knows where it is by counting wheel turns. When wheels slip, that gets less accurate, and so does the aim. To fix it, touch the hub again and press down on the D-pad. If the robot is lost, use the shot that doesn't aim.
@@ -98,10 +100,10 @@ Our table is Team 6721's. To make your own:
 
 ## 6. Before you use a real robot
 
-Stop and ask a mentor to check this list with you.
+Stop and ask a mentor to check this list with you. For Team 6721's robot, use the longer [test plan](validation/test-plan.md) instead.
 
 1. Finish [Swerve setup](swerve-setup.md) first.
-2. Set the CAN IDs in [`CanIds.java`](../src/main/java/first/robot/CanIds.java). Ours are only placeholders.
+2. Compare the CAN IDs in [`CanIds.java`](../src/main/java/first/robot/CanIds.java) with the robot. On this branch they are Team 6721's.
 3. Check that `ROBOT` matches the robot you are deploying to. The wrong choice runs the wrong motors.
 4. Put the robot on blocks. Test one mechanism at a time, and check that each motor turns the right way.
 5. Slide the intake all the way **in** before you turn the robot on. The motor only knows how far it has moved since then.

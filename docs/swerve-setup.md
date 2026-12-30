@@ -2,21 +2,17 @@
 
 Do these steps in order. Skipping one can make the robot spin or drive the wrong way.
 
-**This page is for:** Thrifty Swerve **Narrow** modules, NEO drive motors, Pulsar 775 steering motors, SPARK MAX motor controllers, and the 3-wire Thrifty encoder that comes with the module.
+**This page is for:** Team 6721's 2026 robot. It has SDS MK4i modules, NEO motors for driving and steering, SPARK MAX motor controllers, and a Pigeon 2 gyro. The `main` branch is for different modules.
 
-> **⚠️ Not tested on a real robot yet.** We found no published test of a Pulsar 775 on a SPARK MAX. Get one module working before you wire the other three.
+> **⚠️ Not tested on a real robot yet.** On the first day, follow the [test plan](validation/test-plan.md). It has these checks and more, in a safe order.
 
 All the numbers are in [`DriveConstants.java`](../src/main/java/first/robot/subsystems/drive/DriveConstants.java).
 
-## 1. Wire the encoders
+## 1. Check the encoder wires
 
-Systemcore's analog ports only accept [0 to 3.3 volts](https://docs.wpilib.org/en/latest/docs/hardware/sensors/analog-inputs-hardware.html), but this encoder normally uses 5.
+Each module has an **absolute encoder**, a sensor that always knows which way the wheel points. Its wire goes to the data port on top of that module's **steering** SPARK MAX, not to Systemcore.
 
-1. Solder the 3.3 V jumper on each encoder, following [ThriftyBot's guide](https://docs.thethriftybot.com/electrical/thrifty-absolute-encoder/thrifty-absolute-encoder-1.0.0/setup-guide--getting-set-up--using-with-3-3v).
-2. Label each one "3.3 V only". **Never plug it into 5 volts after this.**
-3. Plug them into Systemcore analog ports 0 to 3: front left, front right, back left, back right.
-
-If you use other ports, change the port numbers in `Corners`.
+Check that all four are plugged in and can't get pulled out when the wheel turns.
 
 ## 2. Set the CAN IDs
 
@@ -30,10 +26,10 @@ In the `Physical` section, set:
 
 - `TRACK_WIDTH_METERS` and `WHEEL_BASE_METERS`: measure between the centers of the wheels.
 - `ROBOT_MASS_KG`: include the bumpers and battery.
-- `DRIVE_GEAR_RATIO`: use the chart on [ThriftyBot's product page](https://www.thethriftybot.com/products/thrifty-swerve-narrow-module).
-- `TURN_GEAR_RATIO`: 24 for Narrow modules, 25 for standard ones. This must be exact, or the wheels slowly drift out of line.
+- `DRIVE_GEAR_RATIO`: 6.75 on this robot.
+- `TURN_GEAR_RATIO`: only used in simulation and to compare the two steering encoders.
 
-If Systemcore isn't mounted flat, change `MountOrientation` in `GyroIOSystemcore.java`.
+The Pigeon 2 must be flat, with its Z arrow pointing up.
 
 ## 4. Check the steering directions
 
@@ -44,11 +40,11 @@ Turn each module **counterclockwise by hand**, looking down from above. Watch tw
 | Value | It should | If it goes down instead |
 |---|---|---|
 | `Drive/Module0/TurnAbsoluteEncoderRotations` | Go up, then jump from 1 back to 0 | Change `TURN_ENCODER_INVERTED` |
-| `Drive/Module0/TurnPosition` | Go up | Change `TURN_INVERTED` |
+| `Drive/Module0/TurnMotorPositionRad` | Go up | Change `TURN_INVERTED` |
 
 Modules 0 to 3 are front left, front right, back left and back right.
 
-If the wrong module's numbers change, two IDs or two encoder plugs are swapped.
+If the wrong module's numbers change, two IDs are swapped.
 
 ## 5. Set the encoder offsets
 
@@ -72,16 +68,16 @@ Keep the robot on blocks, and have someone ready to disable it.
 1. Try **one module first**. Unplug the other motor controllers.
 2. Enable, and push the left stick gently. The wheel should turn smoothly and stop.
 3. If it shakes, lower `Drive/TurnKp`. If it is slow or stops early, raise it. See [Tuning](tuning.md).
-4. If the motor stutters or grinds, disable right away. Ask ThriftyBot about the Pulsar's sensor wires.
+4. If the motor stutters or grinds, disable right away and check its wires.
 5. Repeat with all four modules, then try it on the ground.
 
-**Don't raise the 20 amp steering limit.** The Pulsar has no temperature sensor, so the limit is all that keeps it from overheating. After a few minutes of driving, disable the robot and carefully check whether the motors are hot.
+**Don't raise the current limits.** They are Team 6721's. After a few minutes of driving, disable the robot and carefully check whether the motors are hot.
 
 ## 7. Drive
 
-1. Point the robot away from the driver and press **B**. Now "forward" on the stick is away from the driver.
-2. If the robot drives well but goes the wrong distance, run the **Wheel Radius** auto on carpet and copy the result into `WHEEL_RADIUS_METERS`.
-3. Run the **Drive Feedforward** auto to measure `DRIVE_KS` and `DRIVE_KV`. The robot drives forward and speeds up, so give it lots of space.
+1. Point the robot away from the driver and press **left on the D-pad**. Now "forward" on the stick is away from the driver.
+2. If the robot drives well but goes the wrong distance, change `WHEEL_RADIUS_METERS`. The [test plan](validation/test-plan.md) shows how to measure it.
+3. When everything works, set `SLOW_FOR_FIRST_TESTS` to `false` in [`Constants.java`](../src/main/java/first/robot/Constants.java) to drive at full speed.
 
 ## If something goes wrong
 
@@ -90,7 +86,7 @@ Keep the robot on blocks, and have someone ready to disable it.
 | "The two steering encoders disagree" alert | The encoder's wire, or step 4 |
 | Robot spins when you push forward | Offsets (step 5), or swapped corners (step 4) |
 | One wheel points the wrong way | That wheel's offset |
-| Drives backward for the driver | Point it away from the driver and press **B** |
+| Drives backward for the driver | Point it away from the driver and press **left on the D-pad** |
 | Motor is disconnected | CAN wires, power, and the ID |
 
 For more detail, see [AdvantageKit's swerve guide](https://docs.advantagekit.org/getting-started/template-projects/spark-swerve-template). Our swerve code started from theirs. Our names and encoder steps are different, so use this page for setup.

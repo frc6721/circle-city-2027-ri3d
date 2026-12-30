@@ -10,7 +10,7 @@ It is made for new programmers and for teams with few mentors. You can do steps 
 
 | Part | What it does |
 |---|---|
-| Swerve drive | Drives in any direction. Set up for Thrifty Swerve Narrow modules. |
+| Swerve drive | Drives in any direction. On this branch it is set up for the SDS MK4i modules on Team 6721's 2026 robot. |
 | Roller | Spins: intakes, feeders, shooters |
 | Elevator | Moves up and down |
 | Arm | Rotates around a pivot |
