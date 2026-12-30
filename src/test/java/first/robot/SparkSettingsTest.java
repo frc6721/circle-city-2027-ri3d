@@ -13,6 +13,7 @@ import com.revrobotics.spark.SparkLowLevel.MotorType;
 import com.revrobotics.spark.SparkMax;
 import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
 import com.revrobotics.spark.config.SparkMaxConfig;
+import first.robot.subsystems.drive.DriveConstants.Corner;
 import first.robot.subsystems.drive.DriveConstants.Corners;
 import first.robot.subsystems.drive.ModuleIOSpark;
 import first.robot.subsystems.feeder.FeederIOSpark;
@@ -125,6 +126,22 @@ class SparkSettingsTest {
     checkInstantLimit(14, 80.0);
     checkInstantLimit(20, 70.0);
     checkInstantLimit(21, 70.0);
+  }
+
+  /** Team 6721's numbers, typed again, so a slip in DriveConstants shows up here. */
+  @Test
+  void wheelsAreWhereTeam6721MeasuredThem() {
+    Corner[] corners = {
+      Corners.FRONT_LEFT, Corners.FRONT_RIGHT, Corners.BACK_LEFT, Corners.BACK_RIGHT
+    };
+    double[] offsets = {-2.726169, -1.520, -0.0965, -1.020192};
+    double[] forwardInches = {10.375, 10.375, -10.375, -10.375};
+    double[] leftInches = {13.0, -13.0, 13.0, -13.0};
+    for (int i = 0; i < 4; i++) {
+      assertEquals(offsets[i], corners[i].encoderOffset().getRadians(), 1e-6, "Offset " + i);
+      assertEquals(forwardInches[i] * 0.0254, corners[i].location().getX(), 1e-6, "Wheel " + i);
+      assertEquals(leftInches[i] * 0.0254, corners[i].location().getY(), 1e-6, "Wheel " + i);
+    }
   }
 
   private static void check(int id, boolean inverted, int amps, IdleMode idleMode) {
