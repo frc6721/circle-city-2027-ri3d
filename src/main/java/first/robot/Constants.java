@@ -35,7 +35,7 @@ public final class Constants {
    * When true, the robot drives, turns and slides its intake slowly. Set this to false after the
    * robot passes the floor tests in docs/validation/test-plan.md.
    */
-  public static final boolean SLOW_FOR_FIRST_TESTS = true;
+  public static final boolean SLOW_FOR_FIRST_TESTS = false;
 
   public static enum RobotType {
     /** The four example mechanisms: roller, elevator, arm and slide. See RobotContainer. */
