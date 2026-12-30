@@ -15,7 +15,7 @@ public final class Constants {
    * Which robot this code runs. Check this before you deploy, because each robot uses different
    * motors.
    */
-  public static final RobotType ROBOT = RobotType.STARTER;
+  public static final RobotType ROBOT = RobotType.BIG_DUMPER;
 
   /** What to do when the code runs on a laptop: simulate the robot, or replay a log file. */
   public static final Mode simMode = Mode.SIM;
