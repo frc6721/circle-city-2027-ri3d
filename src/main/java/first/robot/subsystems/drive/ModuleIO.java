@@ -30,8 +30,11 @@ public interface ModuleIO {
     /** What the absolute encoder reads, from 0 to 1, before the offset. Used for setup. */
     public double turnAbsoluteEncoderRotations = 0.0;
 
-    /** False when the Thrifty encoder and the motor's encoder point different ways. */
-    public boolean turnEncodersAgree = true;
+    /**
+     * How far the steering motor has turned the module since the code started, using the encoder
+     * inside the motor. Used to catch a bad absolute encoder.
+     */
+    public double turnMotorPositionRad = 0.0;
 
     public double[] odometryTimestamps = new double[] {};
     public double[] odometryDrivePositionsRad = new double[] {};

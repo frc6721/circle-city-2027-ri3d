@@ -8,11 +8,13 @@
 package first.robot.subsystems.drive;
 
 import first.robot.Constants;
+import first.robot.subsystems.drive.DriveConstants.Corner;
 import first.robot.subsystems.drive.DriveConstants.Gains;
 import first.robot.subsystems.drive.DriveConstants.Physical;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.system.Models;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.system.Timer;
 
@@ -20,6 +22,7 @@ import org.wpilib.system.Timer;
 public class ModuleIOSim implements ModuleIO {
   private final DCMotorSim driveSim;
   private final DCMotorSim turnSim;
+  private final Rotation2d encoderOffset;
 
   private boolean driveClosedLoop = false;
   private boolean turnClosedLoop = false;
@@ -29,7 +32,9 @@ public class ModuleIOSim implements ModuleIO {
   private double driveAppliedVolts = 0.0;
   private double turnAppliedVolts = 0.0;
 
-  public ModuleIOSim() {
+  public ModuleIOSim(Corner corner) {
+    encoderOffset = corner.encoderOffset();
+
     // Create drive and turn sim models
     driveSim =
         new DCMotorSim(
@@ -83,6 +88,9 @@ public class ModuleIOSim implements ModuleIO {
     inputs.turnVelocityRadPerSec = turnSim.getAngularVelocity();
     inputs.turnAppliedVolts = turnAppliedVolts;
     inputs.turnCurrentAmps = Math.abs(turnSim.getMotorCurrent());
+    inputs.turnAbsoluteEncoderRotations =
+        MathUtil.inputModulus(inputs.turnPosition.plus(encoderOffset).getRotations(), 0.0, 1.0);
+    inputs.turnMotorPositionRad = turnSim.getAngularPosition();
 
     // Update odometry inputs
     inputs.odometryTimestamps = new double[] {Timer.getMonotonicTimestamp()};

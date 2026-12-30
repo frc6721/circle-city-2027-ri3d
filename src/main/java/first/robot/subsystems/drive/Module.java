@@ -10,13 +10,15 @@ package first.robot.subsystems.drive;
 import static first.robot.subsystems.drive.DriveConstants.Physical.WHEEL_RADIUS_METERS;
 
 import org.littletonrobotics.junction.Logger;
-import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.util.Alert;
 
 public class Module {
+  private static final double COMPARE_EVERY_RAD = Math.PI / 4.0;
+  private static final double MAX_DISAGREEMENT_DEGREES = 15.0;
+
   private final ModuleIO io;
   private final ModuleIOInputsAutoLogged inputs = new ModuleIOInputsAutoLogged();
   private final int index;
@@ -25,9 +27,10 @@ public class Module {
   private final Alert turnDisconnectedAlert;
   private final Alert encodersDisagreeAlert;
 
-  // The encoders disagree for a moment whenever a wheel turns quickly, so ignore short differences
-  private final Debouncer encodersAgreeDebounce =
-      new Debouncer(1.0, Debouncer.DebounceType.FALLING);
+  /** Where both steering encoders were the last time we compared them. */
+  private Rotation2d comparedPosition = null;
+
+  private double comparedMotorPositionRad = 0.0;
   private SwerveModulePosition[] odometryPositions = new SwerveModulePosition[] {};
 
   public Module(ModuleIO io, int index) {
@@ -44,8 +47,8 @@ public class Module {
         new Alert(
             "The two steering encoders disagree on module "
                 + Integer.toString(index)
-                + ". Check the Thrifty encoder's wire and the inversion settings.",
-            Alert.Level.MEDIUM);
+                + ". Check the wire from the module's encoder, then the inversion settings.",
+            Alert.Level.HIGH);
   }
 
   public void periodic() {
@@ -64,7 +67,31 @@ public class Module {
     // Update alerts
     driveDisconnectedAlert.set(!inputs.driveConnected);
     turnDisconnectedAlert.set(!inputs.turnConnected);
-    encodersDisagreeAlert.set(!encodersAgreeDebounce.calculate(inputs.turnEncodersAgree));
+    compareSteeringEncoders();
+  }
+
+  /**
+   * The encoder on the module and the one inside the motor should always turn the same amount. If
+   * they don't, one of them has a bad wire or counts backward, and the wheel may never stop
+   * turning.
+   */
+  private void compareSteeringEncoders() {
+    if (comparedPosition == null) {
+      comparedPosition = inputs.turnPosition;
+      comparedMotorPositionRad = inputs.turnMotorPositionRad;
+    }
+    double motorMovedRad = inputs.turnMotorPositionRad - comparedMotorPositionRad;
+    if (Math.abs(motorMovedRad) < COMPARE_EVERY_RAD) {
+      return;
+    }
+    Rotation2d moduleMoved = inputs.turnPosition.minus(comparedPosition);
+    double differenceDegrees = moduleMoved.minus(new Rotation2d(motorMovedRad)).getDegrees();
+    // One very big step means the motor controller lost power, not that an encoder is bad
+    if (Math.abs(motorMovedRad) < Math.PI) {
+      encodersDisagreeAlert.set(Math.abs(differenceDegrees) > MAX_DISAGREEMENT_DEGREES);
+    }
+    comparedPosition = inputs.turnPosition;
+    comparedMotorPositionRad = inputs.turnMotorPositionRad;
   }
 
   /** Runs the module with the specified setpoint velocity. Returns the optimized velocity. */

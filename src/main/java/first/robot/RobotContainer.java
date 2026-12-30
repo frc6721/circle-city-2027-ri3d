@@ -73,10 +73,10 @@ public class RobotContainer {
         drive =
             new Drive(
                 new GyroIOBlank(),
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim());
+                new ModuleIOSim(Corners.FRONT_LEFT),
+                new ModuleIOSim(Corners.FRONT_RIGHT),
+                new ModuleIOSim(Corners.BACK_LEFT),
+                new ModuleIOSim(Corners.BACK_RIGHT));
         roller = new Roller(new RollerIOSim());
         elevator = new Elevator(new ElevatorIOSim());
         arm = new Arm(new ArmIOSim());

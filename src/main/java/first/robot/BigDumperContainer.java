@@ -75,10 +75,10 @@ public class BigDumperContainer {
         drive =
             new Drive(
                 new GyroIOBlank(),
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim(),
-                new ModuleIOSim());
+                new ModuleIOSim(Corners.FRONT_LEFT),
+                new ModuleIOSim(Corners.FRONT_RIGHT),
+                new ModuleIOSim(Corners.BACK_LEFT),
+                new ModuleIOSim(Corners.BACK_RIGHT));
         intakeSlide = new IntakeSlide(new IntakeSlideIOSim());
         intakeRoller = new IntakeRoller(new IntakeRollerIOSim());
         hopper = new Hopper(new HopperIOSim());

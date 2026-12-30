@@ -7,6 +7,7 @@
 
 package first.robot.subsystems.drive;
 
+import com.revrobotics.AbsoluteEncoder;
 import com.revrobotics.PersistMode;
 import com.revrobotics.RelativeEncoder;
 import com.revrobotics.ResetMode;
@@ -28,39 +29,32 @@ import first.robot.subsystems.drive.DriveConstants.Physical;
 import first.robot.util.SparkUtil;
 import java.util.Arrays;
 import java.util.Queue;
-import org.wpilib.driverstation.RobotState;
-import org.wpilib.hardware.rotation.AnalogEncoder;
 import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.util.UnitConversions;
-import org.wpilib.system.Timer;
 
 /**
- * One real swerve module: a NEO (drive) and a Pulsar 775 (steering), each on a SPARK MAX, and a
- * Thrifty Absolute Encoder plugged into a Systemcore analog port.
+ * One real SDS MK4i swerve module: a NEO that drives and a NEO that steers, each on a SPARK MAX.
  *
- * <p>The Thrifty encoder always knows which way the wheel points, but the SPARK MAX can't see it.
- * The motor's built-in encoder is plugged into the SPARK MAX, but it forgets its angle when the
- * power goes off. So we copy the angle from the Thrifty encoder into the motor's encoder. This is
- * called "seeding".
+ * <p>The module's encoder is plugged into the steering SPARK MAX's data port. It is "absolute",
+ * which means it still knows which way the wheel points after the power goes off. The SPARK MAX
+ * steers with it directly.
  */
 public class ModuleIOSpark implements ModuleIO {
-  /** The two encoders should always agree at least this well when the wheel is not turning. */
-  private static final double MAX_DISAGREEMENT_DEGREES = 3.0;
-
   private final Rotation2d encoderOffset;
 
   // Hardware
   private final SparkMax driveSpark;
   private final SparkMax turnSpark;
   private final RelativeEncoder driveEncoder;
-  private final RelativeEncoder turnEncoder;
-  private final AnalogEncoder absoluteEncoder;
+  private final AbsoluteEncoder turnEncoder;
+
+  /** The encoder inside the steering motor. We only use it to check the other one. */
+  private final RelativeEncoder turnMotorEncoder;
+
   private final SparkClosedLoopController driveController;
   private final SparkClosedLoopController turnController;
-  private final Timer seedTimer = new Timer();
-  private final Timer startupTimer = new Timer();
 
   /** The PID gains the SPARK MAXes are using now: drive P, drive D, turn P, turn D. */
   private double[] activeGains = latestGains();
@@ -81,9 +75,8 @@ public class ModuleIOSpark implements ModuleIO {
     driveSpark = new SparkMax(CanIds.DRIVE_BUS, corner.driveCanId(), MotorType.kBrushless);
     turnSpark = new SparkMax(CanIds.DRIVE_BUS, corner.turnCanId(), MotorType.kBrushless);
     driveEncoder = driveSpark.getEncoder();
-    turnEncoder = turnSpark.getEncoder();
-    absoluteEncoder = new AnalogEncoder(corner.encoderPort());
-    absoluteEncoder.setInverted(Motor.TURN_ENCODER_INVERTED);
+    turnEncoder = turnSpark.getAbsoluteEncoder();
+    turnMotorEncoder = turnSpark.getEncoder();
     driveController = driveSpark.getClosedLoopController();
     turnController = turnSpark.getClosedLoopController();
 
@@ -116,26 +109,27 @@ public class ModuleIOSpark implements ModuleIO {
                 driveConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
     SparkUtil.tryUntilOk(5, () -> driveEncoder.setPosition(0.0));
 
-    // Configure turn motor. The SPARK MAX works in motor turns, so one full turn of the module
-    // is TURN_GEAR_RATIO motor turns.
+    // Configure turn motor. The module's encoder reads from 0 to 1, and 1 is one full turn.
     var turnConfig = new SparkMaxConfig();
     turnConfig
         .inverted(Motor.TURN_INVERTED)
         .idleMode(IdleMode.kBrake)
         .smartCurrentLimit(Motor.TURN_CURRENT_LIMIT_AMPS)
         .voltageCompensation(12.0);
+    turnConfig.absoluteEncoder.inverted(Motor.TURN_ENCODER_INVERTED).averageDepth(2);
     turnConfig
         .closedLoop
-        .feedbackSensor(FeedbackSensor.kPrimaryEncoder)
+        .feedbackSensor(FeedbackSensor.kAbsoluteEncoder)
         .positionWrappingEnabled(true)
-        .positionWrappingInputRange(0.0, Physical.TURN_GEAR_RATIO)
+        .positionWrappingInputRange(0.0, 1.0)
         .pid(activeGains[2], 0.0, activeGains[3]);
     turnConfig
         .signals
-        .primaryEncoderPositionAlwaysOn(true)
-        .primaryEncoderPositionPeriodMs(odometryPeriodMs)
-        .primaryEncoderVelocityAlwaysOn(true)
-        .primaryEncoderVelocityPeriodMs(loopPeriodMs)
+        .absoluteEncoderPositionAlwaysOn(true)
+        .absoluteEncoderPositionPeriodMs(odometryPeriodMs)
+        .absoluteEncoderVelocityAlwaysOn(true)
+        .absoluteEncoderVelocityPeriodMs(loopPeriodMs)
+        .primaryEncoderPositionPeriodMs(loopPeriodMs)
         .appliedOutputPeriodMs(loopPeriodMs)
         .busVoltagePeriodMs(loopPeriodMs)
         .outputCurrentPeriodMs(loopPeriodMs);
@@ -144,10 +138,6 @@ public class ModuleIOSpark implements ModuleIO {
         () ->
             turnSpark.configure(
                 turnConfig, ResetMode.kResetSafeParameters, PersistMode.kPersistParameters));
-    SparkUtil.tryUntilOk(5, () -> turnEncoder.setPosition(getSeedPosition()));
-    SparkUtil.tryUntilOk(5, turnSpark::clearFaults);
-    seedTimer.start();
-    startupTimer.start();
 
     // Create odometry queues
     timestampQueue = SparkOdometryThread.getInstance().makeTimestampQueue();
@@ -197,13 +187,15 @@ public class ModuleIOSpark implements ModuleIO {
                 && turnAppliedOutput.isValid()
                 && turnBusVoltage.isValid()
                 && turnCurrentAmps.isValid());
-    inputs.turnPosition = motorTurnsToModuleAngle(turnPosition.get());
+    inputs.turnPosition = getModuleAngle(turnPosition.get());
     inputs.turnVelocityRadPerSec =
-        UnitConversions.rotationsPerMinuteToRadiansPerSecond(turnVelocity.get())
-            / Physical.TURN_GEAR_RATIO;
+        UnitConversions.rotationsPerMinuteToRadiansPerSecond(turnVelocity.get());
     inputs.turnAppliedVolts = turnAppliedOutput.get() * turnBusVoltage.get();
     inputs.turnCurrentAmps = turnCurrentAmps.get();
-    inputs.turnAbsoluteEncoderRotations = absoluteEncoder.get();
+    inputs.turnAbsoluteEncoderRotations = turnPosition.get();
+    inputs.turnMotorPositionRad =
+        UnitConversions.rotationsToRadians(turnMotorEncoder.getPosition().get())
+            / Physical.TURN_GEAR_RATIO;
 
     // Update odometry inputs
     inputs.odometryTimestamps =
@@ -214,14 +206,10 @@ public class ModuleIOSpark implements ModuleIO {
                 UnitConversions.rotationsToRadians(value) / Physical.DRIVE_GEAR_RATIO)
             .toArray();
     inputs.odometryTurnPositions =
-        turnPositionQueue.stream()
-            .map(ModuleIOSpark::motorTurnsToModuleAngle)
-            .toArray(Rotation2d[]::new);
+        turnPositionQueue.stream().map(this::getModuleAngle).toArray(Rotation2d[]::new);
     timestampQueue.clear();
     drivePositionQueue.clear();
     turnPositionQueue.clear();
-
-    seedAgainIfNeeded(inputs);
   }
 
   @Override
@@ -250,47 +238,13 @@ public class ModuleIOSpark implements ModuleIO {
 
   @Override
   public void setTurnPosition(Rotation2d rotation) {
-    double setpoint =
-        MathUtil.inputModulus(rotation.getRotations(), 0.0, 1.0) * Physical.TURN_GEAR_RATIO;
+    double setpoint = MathUtil.inputModulus(rotation.plus(encoderOffset).getRotations(), 0.0, 1.0);
     turnController.setSetpoint(setpoint, ControlType.kPosition);
   }
 
-  private static Rotation2d motorTurnsToModuleAngle(double motorTurns) {
-    return Rotation2d.fromRotations(motorTurns / Physical.TURN_GEAR_RATIO);
-  }
-
-  /** Which way the wheel really points, from the Thrifty encoder. */
-  private Rotation2d getAbsoluteAngle() {
-    return Rotation2d.fromRotations(absoluteEncoder.get()).minus(encoderOffset);
-  }
-
-  /** What the motor's encoder should read right now, in motor turns. */
-  private double getSeedPosition() {
-    return getAbsoluteAngle().getRotations() * Physical.TURN_GEAR_RATIO;
-  }
-
-  /**
-   * Copies the angle again if the SPARK MAX lost power and forgot it, and for the first few seconds
-   * after startup in case the first reading was bad.
-   *
-   * <p>At any other time we trust the motor's encoder. If the two disagree then, the likely cause
-   * is a loose Thrifty encoder wire, and copying a bad angle would break a wheel that was working.
-   */
-  private void seedAgainIfNeeded(ModuleIOInputs inputs) {
-    double disagreement = Math.abs(getAbsoluteAngle().minus(inputs.turnPosition).getDegrees());
-    inputs.turnEncodersAgree = disagreement < MAX_DISAGREEMENT_DEGREES;
-
-    boolean lostPower = SparkUtil.hasLostPower(turnSpark);
-    boolean justStarted = RobotState.isDisabled() && !startupTimer.hasElapsed(5.0);
-    if (inputs.turnConnected && (lostPower || justStarted) && seedTimer.hasElapsed(1.0)) {
-      if (!inputs.turnEncodersAgree) {
-        turnEncoder.setPosition(getSeedPosition());
-      }
-      if (lostPower) {
-        turnSpark.clearFaults();
-      }
-      seedTimer.restart();
-    }
+  /** Turns what the encoder reads into which way the wheel points. */
+  private Rotation2d getModuleAngle(double encoderRotations) {
+    return Rotation2d.fromRotations(encoderRotations).minus(encoderOffset);
   }
 
   private static double[] latestGains() {
