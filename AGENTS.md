@@ -32,6 +32,13 @@ Each mechanism is one folder in `src/main/java/first/robot/subsystems` with five
 - Commands are methods in the mechanism's class. Name each one with `.withName("Roller_Intake")`.
 - Every wait needs a timeout.
 
+There are two robots, and `ROBOT` in `Constants.java` picks one. Find out which one the student is using before you change code.
+
+| Robot | Buttons | Actions that use several mechanisms | Autos |
+|---|---|---|---|
+| Starter | `RobotContainer.java` | None yet | `Autos.java` |
+| Big dumper | `BigDumperContainer.java` | `BigDumperCommands.java` | `BigDumperAutos.java` |
+
 ## Check your work
 
 - `./gradlew build` compiles, formats and tests the code in simulation.
@@ -40,7 +47,7 @@ Each mechanism is one folder in `src/main/java/first/robot/subsystems` with five
 
 ## Safety
 
-Ask a person before changing CAN IDs, current limits, soft limits, motor directions or encoder offsets. A mistake there can hurt someone or break the robot.
+Ask a person before changing CAN IDs, current limits, soft limits, motor directions, encoder offsets, or which robot `ROBOT` picks. A mistake there can hurt someone or break the robot.
 
 Never say code works on a robot unless a person tested it on one. Say "tested in simulation" instead.
 
@@ -49,3 +56,4 @@ Never say code works on a robot unless a person tested it on one. Say "tested in
 - A new mechanism: `docs/adding-a-mechanism.md`
 - Swerve: `docs/swerve-setup.md`
 - Gains or setpoints: `docs/tuning.md`
+- The big dumper: `docs/big-dumper.md`

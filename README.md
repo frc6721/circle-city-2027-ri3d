@@ -16,6 +16,7 @@ It is made for new programmers and for teams with few mentors. You can do steps 
 | Arm | Rotates around a pivot |
 | Slide | Moves in and out |
 | Three example autos | Do nothing, drive forward, and drive to a spot and back |
+| [The big dumper](docs/big-dumper.md) | A second, complete robot that collects balls, aims and shoots |
 
 Cameras and PathPlanner are not included yet. [Our plan](docs/planning/architecture.md) explains why.
 
@@ -81,7 +82,13 @@ Read [Tuning](docs/tuning.md). You can change speeds, positions and PID gains wi
 
 Follow [Adding a mechanism](docs/adding-a-mechanism.md) to copy a folder and make it yours.
 
-## 7. Make an auto
+## 7. See mechanisms work together
+
+Follow [The big dumper](docs/big-dumper.md) to run a complete robot in simulation. One setting switches between the two robots.
+
+**You'll know it worked when** the robot turns by itself and shoots.
+
+## 8. Make an auto
 
 Open [`Autos.java`](src/main/java/first/robot/autos/Autos.java). It has three examples, from easy to harder. Copy one, change it, and add it to the list at the top of the file.
 
@@ -94,3 +101,5 @@ Last year we told new teams not to use this pattern outside the drivetrain. We c
 ## License
 
 Our code uses [GPLv3](LICENSE). If you share code based on it, you have to make your code public too. The swerve code comes from [AdvantageKit](AdvantageKit-License.md), and parts come from [WPILib](WPILib-License.md). Keep their notices at the top of those files.
+
+The big dumper's 3D model and many of its numbers come from [Team 6721's 2026 robot](https://github.com/frc6721/RebuiltCode2026), which also uses GPLv3. Thank you, 6721!

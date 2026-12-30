@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.hardware.hal.RobotMode;
 import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.util.MathUtil;
 import org.wpilib.simulation.DriverStationSim;
 
 /** Starts the big dumper in simulation, presses buttons, and checks what happens. */
@@ -138,7 +139,7 @@ class BigDumperSimTest extends SimTest {
       gamepad.notifyNewData();
       runFor(1.8); // Less than the timeout, so this only passes if it was really ready
       Pose2d robot = getPose();
-      assertEquals(0.0, Hub.getAimErrorDegrees(robot), 2.0, station + " aim");
+      assertBackPointsAtHub(station);
       assertEquals(
           ShotTable.getRpm(Hub.getDistanceMeters(robot)),
           getNumber("Flywheel/VelocityRpm"),
@@ -192,7 +193,7 @@ class BigDumperSimTest extends SimTest {
       selectAuto("Shoot");
       runFor(4.0);
       assertEquals(2.7, Hub.getDistanceMeters(getPose()), 0.1, station.toString());
-      assertEquals(0.0, Hub.getAimErrorDegrees(getPose()), 2.0, station.toString());
+      assertBackPointsAtHub(station);
       assertTrue(getNumber("Feeder/VelocityRpm") > 1000.0, station + " should be shooting");
       runFor(5.0);
       assertEverythingStopped();
@@ -243,6 +244,16 @@ class BigDumperSimTest extends SimTest {
     runFor(0.1);
     double side = station == AllianceStationID.BLUE_1 ? 1.0 : -1.0;
     assertEquals(4.72 * side, getPose().getX(), 0.01, "Blue is on the +X side");
+  }
+
+  /** Works out the direction without using Hub, so a mistake in Hub can't hide itself. */
+  private static void assertBackPointsAtHub(AllianceStationID station) {
+    Pose2d robot = getPose();
+    double hubX = station == AllianceStationID.BLUE_1 ? 3.65 : -3.65;
+    double directionToHub = Math.atan2(-robot.getY(), hubX - robot.getX());
+    double back = robot.getRotation().getRadians() + Math.PI;
+    double error = Math.toDegrees(MathUtil.inputModulus(back - directionToHub, -Math.PI, Math.PI));
+    assertEquals(0.0, error, 2.0, station + " should have its back toward the hub");
   }
 
   private static void assertEverythingStopped() {
